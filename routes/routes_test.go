@@ -135,7 +135,78 @@ func TestAuthAndFeeRoleAccess(t *testing.T) {
 		t.Fatalf("admin GET /api/fees status = %d, want %d: %s", adminResponse.Code, http.StatusOK, adminResponse.Body.String())
 	}
 
+	adminMarkEntryRequest := httptest.NewRequest(http.MethodPost, "/api/marks/entry", bytes.NewBufferString(
+		`{"exam_type_id":1,"year_id":1,"subject_id":1,"entries":[{"student_code":"STU-100","marks":45}]}`,
+	))
+	adminMarkEntryRequest.Header.Set("Content-Type", "application/json")
+	adminMarkEntryRequest.Header.Set("Authorization", "Bearer "+adminToken)
+	adminMarkEntryResponse := httptest.NewRecorder()
+	router.ServeHTTP(adminMarkEntryResponse, adminMarkEntryRequest)
+	if adminMarkEntryResponse.Code != http.StatusForbidden {
+		t.Fatalf("admin POST /api/marks/entry status = %d, want %d", adminMarkEntryResponse.Code, http.StatusForbidden)
+	}
+
 	teacherToken := loginForTest(t, router, "teacher@example.test")
+	var teacherUser models.User
+	if err := db.Where("email = ?", "teacher@example.test").First(&teacherUser).Error; err != nil {
+		t.Fatal(err)
+	}
+	teacher := models.Teacher{UserID: teacherUser.ID}
+	if err := db.Create(&teacher).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&models.TeacherAssignment{
+		TeacherID: teacher.ID, ClassID: class.ID, SubjectID: subject.ID,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	assignmentRequest := httptest.NewRequest(http.MethodGet, "/api/teacher-assignments/me", nil)
+	assignmentRequest.Header.Set("Authorization", "Bearer "+teacherToken)
+	assignmentResponse := httptest.NewRecorder()
+	router.ServeHTTP(assignmentResponse, assignmentRequest)
+	if assignmentResponse.Code != http.StatusOK {
+		t.Fatalf("teacher GET /api/teacher-assignments/me status = %d, want %d: %s", assignmentResponse.Code, http.StatusOK, assignmentResponse.Body.String())
+	}
+	var teacherAssignments []models.TeacherAssignment
+	if err := json.Unmarshal(assignmentResponse.Body.Bytes(), &teacherAssignments); err != nil {
+		t.Fatal(err)
+	}
+	if len(teacherAssignments) != 1 || teacherAssignments[0].ClassID != class.ID || teacherAssignments[0].SubjectID != subject.ID {
+		t.Fatalf("teacher assignments = %#v, want the teacher's assigned class and subject", teacherAssignments)
+	}
+	markEntryRequest := httptest.NewRequest(http.MethodPost, "/api/marks/entry", bytes.NewBufferString(
+		`{"exam_type_id":1,"year_id":1,"subject_id":1,"entries":[{"student_code":"STU-100","marks":45}]}`,
+	))
+	markEntryRequest.Header.Set("Content-Type", "application/json")
+	markEntryRequest.Header.Set("Authorization", "Bearer "+teacherToken)
+	markEntryResponse := httptest.NewRecorder()
+	router.ServeHTTP(markEntryResponse, markEntryRequest)
+	if markEntryResponse.Code != http.StatusOK {
+		t.Fatalf("teacher POST /api/marks/entry status = %d, want %d: %s", markEntryResponse.Code, http.StatusOK, markEntryResponse.Body.String())
+	}
+	var savedMark models.Mark
+	if err := db.Where("student_id = ? AND subject_id = ? AND exam_type_id = ? AND year_id = ?",
+		student.ID, subject.ID, exam.ID, year.ID).First(&savedMark).Error; err != nil {
+		t.Fatal(err)
+	}
+	if savedMark.Marks != 45 {
+		t.Fatalf("saved marks = %v, want 45", savedMark.Marks)
+	}
+	markSearchRequest := httptest.NewRequest(http.MethodGet, "/api/marks?student_code=STU-100", nil)
+	markSearchRequest.Header.Set("Authorization", "Bearer "+teacherToken)
+	markSearchResponse := httptest.NewRecorder()
+	router.ServeHTTP(markSearchResponse, markSearchRequest)
+	if markSearchResponse.Code != http.StatusOK {
+		t.Fatalf("teacher GET /api/marks by student code status = %d, want %d: %s", markSearchResponse.Code, http.StatusOK, markSearchResponse.Body.String())
+	}
+	var searchedMarks []models.Mark
+	if err := json.Unmarshal(markSearchResponse.Body.Bytes(), &searchedMarks); err != nil {
+		t.Fatal(err)
+	}
+	if len(searchedMarks) != 1 || searchedMarks[0].StudentID != student.ID {
+		t.Fatalf("marks searched by student code = %#v, want marks for student %d", searchedMarks, student.ID)
+	}
+
 	teacherRequest := httptest.NewRequest(http.MethodPost, "/api/fees", bytes.NewBufferString(`{"student_id":1,"title":"Tuition","period":"2026-01","amount":1000}`))
 	teacherRequest.Header.Set("Content-Type", "application/json")
 	teacherRequest.Header.Set("Authorization", "Bearer "+teacherToken)

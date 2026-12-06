@@ -3,6 +3,7 @@ package controllers
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"school-management/config"
 	"school-management/models"
@@ -13,8 +14,9 @@ import (
 )
 
 type markEntry struct {
-	StudentID uint    `json:"student_id" binding:"required"`
-	Marks     float64 `json:"marks"`
+	StudentID   uint    `json:"student_id"`
+	StudentCode string  `json:"student_code"`
+	Marks       float64 `json:"marks"`
 }
 
 type markEntryInput struct {
@@ -27,32 +29,55 @@ type markEntryInput struct {
 func EnterMarks(c *gin.Context) {
 	var in markEntryInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "exam_type_id, year_id, subject_id  entries "})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "exam_type_id, year_id, subject_id, and entries are required"})
 		return
 	}
-	for _, e := range in.Entries {
+	students := make([]models.Student, len(in.Entries))
+	for i, e := range in.Entries {
 		if e.Marks < 0 || e.Marks > 100 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "       "})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "marks must be between 0 and 100"})
 			return
 		}
-		if c.GetString("role") == "teacher" {
-			var student models.Student
-			if err := config.DB.First(&student, e.StudentID).Error; err != nil {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "  "})
+		studentQuery := config.DB
+		if studentCode := strings.TrimSpace(e.StudentCode); studentCode != "" {
+			studentQuery = studentQuery.Where("student_id = ?", studentCode)
+		} else if e.StudentID != 0 {
+			studentQuery = studentQuery.First(&students[i], e.StudentID)
+			if studentQuery.Error != nil {
+				if errors.Is(studentQuery.Error, gorm.ErrRecordNotFound) {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "student not found"})
+				} else {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "could not load student"})
+				}
 				return
 			}
-			if !teacherCanEnterMark(c.GetUint("user_id"), student, in.SubjectID) {
-				c.JSON(http.StatusForbidden, gin.H{"error": " class  subject-  entry   "})
+		} else {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "student_code or student_id is required"})
+			return
+		}
+		if students[i].ID == 0 {
+			if err := studentQuery.First(&students[i]).Error; err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "student not found"})
+				} else {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "could not load student"})
+				}
+				return
+			}
+		}
+		if c.GetString("role") == "teacher" {
+			if !teacherCanEnterMark(c.GetUint("user_id"), students[i], in.SubjectID) {
+				c.JSON(http.StatusForbidden, gin.H{"error": "teacher is not assigned to this student's class and subject"})
 				return
 			}
 		}
 	}
 
 	err := config.DB.Transaction(func(tx *gorm.DB) error {
-		for _, e := range in.Entries {
+		for i, e := range in.Entries {
 			var m models.Mark
 			res := tx.Where("student_id = ? AND subject_id = ? AND exam_type_id = ? AND year_id = ?",
-				e.StudentID, in.SubjectID, in.ExamTypeID, in.YearID).First(&m)
+				students[i].ID, in.SubjectID, in.ExamTypeID, in.YearID).First(&m)
 
 			if res.Error == nil {
 				m.Marks = e.Marks
@@ -61,7 +86,7 @@ func EnterMarks(c *gin.Context) {
 				}
 			} else if errors.Is(res.Error, gorm.ErrRecordNotFound) {
 				m = models.Mark{
-					StudentID:  e.StudentID,
+					StudentID:  students[i].ID,
 					SubjectID:  in.SubjectID,
 					ExamTypeID: in.ExamTypeID,
 					YearID:     in.YearID,
@@ -77,10 +102,10 @@ func EnterMarks(c *gin.Context) {
 		return nil
 	})
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": " save  (student/subject id    )"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not save marks"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": " save "})
+	c.JSON(http.StatusOK, gin.H{"message": "marks saved"})
 }
 
 type markUpdateInput struct {
@@ -137,6 +162,18 @@ func teacherCanEnterMark(userID uint, student models.Student, subjectID uint) bo
 func ListMarks(c *gin.Context) {
 	var marks []models.Mark
 	q := config.DB.Preload("Student").Preload("Subject").Preload("ExamType")
+	if studentCode := strings.TrimSpace(c.Query("student_code")); studentCode != "" {
+		var student models.Student
+		if err := config.DB.Where("student_id = ?", studentCode).First(&student).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				c.JSON(http.StatusNotFound, gin.H{"error": "student not found"})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "could not load student"})
+			}
+			return
+		}
+		q = q.Where("student_id = ?", student.ID)
+	}
 	for _, f := range []string{"student_id", "subject_id", "exam_type_id", "year_id"} {
 		if v := c.Query(f); v != "" {
 			q = q.Where(f+" = ?", v)

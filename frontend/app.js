@@ -13,6 +13,9 @@ const state = {
   routineOptions: { classes: [], subjects: [], teachers: [] }
 };
 let attendanceStudents = [];
+let marksAssignments = [];
+let marksStudents = [];
+let marksSubjects = [];
 let toastTimer;
 
 const pageInfo = {
@@ -325,26 +328,110 @@ async function renderAttendance() {
 }
 
 async function renderMarks() {
-  const [subjects, examTypes, years] = await Promise.all([
-    api("/subjects"),
-    api("/exam-types"),
-    api("/years")
-  ]);
-  const options = (items, placeholder) => `<option value="" selected disabled>${placeholder}</option>${items.map(item =>
-    `<option value="${item.id}">${escapeHtml(item.name)}</option>`
-  ).join("")}`;
-  content.innerHTML = `${heading("marks", "Enter and search student marks")}
-    <section class="card"><form class="form-grid" data-form="marks">
-      <label>Student ID<input name="student_id" type="number" min="1" required></label>
-      <label>Subject<select name="subject_id" required>${options(subjects, "Select subject")}</select></label>
+  let entryForm = "";
+  let searchForm = "";
+  marksSubjects = [];
+  marksAssignments = [];
+  if (state.user.role === "teacher") {
+    const [examTypes, years] = await Promise.all([
+      api("/exam-types"),
+      api("/years")
+    ]);
+    marksAssignments = await api("/teacher-assignments/me");
+    const classes = Array.from(new Map(marksAssignments
+      .filter(assignment => assignment.class)
+      .map(assignment => [assignment.class_id, assignment.class])).values());
+    marksSubjects = Array.from(new Map(marksAssignments
+      .filter(assignment => assignment.subject)
+      .map(assignment => [assignment.subject_id, assignment.subject])).values());
+    const options = (items, placeholder) => `<option value="" selected disabled>${escapeHtml(placeholder)}</option>${items.map(item =>
+      `<option value="${item.id}">${escapeHtml(item.name)}</option>`
+    ).join("")}`;
+    entryForm = `<section class="card"><form class="form-grid" data-form="marks">
+      <label>Class<select name="class_id" required>${options(classes, classes.length ? "Select class" : "No assigned classes")}</select></label>
+      <label>Student ID<select name="student_id" required disabled>${options([], "Select class first")}</select></label>
+      <label>Subject<select name="subject_id" required disabled>${options([], "Select student first")}</select></label>
       <label>Exam Type<select name="exam_type_id" required>${options(examTypes, "Select exam type")}</select></label>
       <label>Academic Year<select name="year_id" required>${options(years, "Select year")}</select></label>
       <label>Marks<input name="marks" type="number" min="0" max="100" step="0.01" required></label>
       <div class="form-actions"><button class="primary" type="submit">Save Marks</button></div>
-    </form></section>
+    </form></section>`;
+    searchForm = `<label>Student ID<input name="student_id" type="text" autocomplete="off"></label>`;
+  } else {
+    const classes = await api("/classes");
+    searchForm = `<label>Class<select name="class_id" required>
+        <option value="" selected disabled>${classes.length ? "Select class" : "No classes found"}</option>
+        ${classes.map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")}
+      </select></label>
+      <label>Student ID<select name="student_id" required disabled>
+        <option value="" selected disabled>Select class first</option>
+      </select></label>`;
+  }
+  content.innerHTML = `${heading("marks", state.user.role === "teacher" ? "Enter and search student marks" : "Search student marks")}
+    ${entryForm}
     <section class="card"><h2 class="card-title">Search Marks</h2><form class="inline-form" data-form="marks-search">
-      <label>Student ID<input name="student_id" type="number" min="1"></label><button type="submit">Search</button>
+      ${searchForm}<button type="submit">Search</button>
     </form><div id="marks-results"></div></section>`;
+}
+
+function markStudentOptions(students, placeholder) {
+  return `<option value="" selected disabled>${escapeHtml(placeholder)}</option>${students.map(student => {
+    const displayedID = student.student_id || `Record ${student.id}`;
+    const roll = student.roll ? ` · Roll ${student.roll}` : "";
+    return `<option value="${student.id}" data-student-code="${escapeHtml(student.student_id || "")}">${escapeHtml(displayedID)} · ${escapeHtml(student.name)}${roll}</option>`;
+  }).join("")}`;
+}
+
+async function loadMarksStudents(form, classID) {
+  const studentSelect = form.elements.student_id;
+  const subjectSelect = form.elements.subject_id;
+  studentSelect.disabled = true;
+  subjectSelect.disabled = true;
+  studentSelect.innerHTML = '<option value="" selected disabled>Loading students...</option>';
+  subjectSelect.innerHTML = '<option value="" selected disabled>Select student first</option>';
+
+  const params = new URLSearchParams({ class_id: classID });
+  marksStudents = await api(`/students?${params}`);
+  studentSelect.innerHTML = markStudentOptions(marksStudents, marksStudents.length ? "Select student" : "No students in this class");
+  studentSelect.disabled = marksStudents.length === 0;
+}
+
+async function loadMarksSearchStudents(form, classID) {
+  const studentSelect = form.elements.student_id;
+  studentSelect.disabled = true;
+  studentSelect.innerHTML = '<option value="" selected disabled>Loading students...</option>';
+
+  const params = new URLSearchParams({ class_id: classID });
+  const students = await api(`/students?${params}`);
+  studentSelect.innerHTML = markStudentOptions(students, students.length ? "Select student" : "No students in this class");
+  studentSelect.disabled = students.length === 0;
+}
+
+function updateMarksSubjects(form) {
+  const classID = Number(form.elements.class_id.value);
+  const studentID = Number(form.elements.student_id.value);
+  const student = marksStudents.find(item => item.id === studentID);
+  const subjectSelect = form.elements.subject_id;
+  if (!student) {
+    subjectSelect.innerHTML = '<option value="" selected disabled>Select student first</option>';
+    subjectSelect.disabled = true;
+    return;
+  }
+
+  const assignments = state.user.role === "admin"
+    ? null
+    : marksAssignments.filter(assignment =>
+      assignment.class_id === classID &&
+      (!assignment.group_id || assignment.group_id === student.group_id) &&
+      (!assignment.shift_id || assignment.shift_id === student.shift_id));
+  const allowedSubjectIDs = assignments && new Set(assignments.map(assignment => assignment.subject_id));
+  const subjects = assignments
+    ? marksSubjects.filter(subject => allowedSubjectIDs.has(subject.id))
+    : marksSubjects;
+  subjectSelect.innerHTML = `<option value="" selected disabled>${subjects.length ? "Select subject" : "No assigned subjects for this student"}</option>${subjects.map(subject =>
+    `<option value="${subject.id}">${escapeHtml(subject.name)}</option>`
+  ).join("")}`;
+  subjectSelect.disabled = subjects.length === 0;
 }
 
 function renderPasswordForm() {
@@ -452,15 +539,35 @@ async function submitForm(form) {
     await api("/attendance", { method: "POST", body: JSON.stringify({ date: data.date, class_id: Number(data.class_id), entries }) });
     showToast("Attendance saved");
   } else if (form.dataset.form === "marks") {
+    const selectedStudent = form.elements.student_id.selectedOptions[0];
+    const entry = {
+      marks: Number(data.marks)
+    };
+    if (selectedStudent.dataset.studentCode) {
+      entry.student_code = selectedStudent.dataset.studentCode;
+    } else {
+      entry.student_id = Number(data.student_id);
+    }
     await api("/marks/entry", { method: "POST", body: JSON.stringify({
-      student_id: Number(data.student_id), subject_id: Number(data.subject_id),
+      subject_id: Number(data.subject_id),
       exam_type_id: Number(data.exam_type_id), year_id: Number(data.year_id),
-      entries: [{ student_id: Number(data.student_id), marks: Number(data.marks) }]
+      entries: [entry]
     }) });
     showToast("Marks saved");
   } else if (form.dataset.form === "marks-search") {
     const params = new URLSearchParams();
-    if (data.student_id) params.set("student_id", data.student_id);
+    if (data.student_id) {
+      if (state.user.role === "admin") {
+        const selectedStudent = form.elements.student_id.selectedOptions[0];
+        if (selectedStudent.dataset.studentCode) {
+          params.set("student_code", selectedStudent.dataset.studentCode);
+        } else {
+          params.set("student_id", data.student_id);
+        }
+      } else {
+        params.set("student_code", data.student_id.trim());
+      }
+    }
     const marks = await api(`/marks${params.size ? `?${params}` : ""}`);
     document.querySelector("#marks-results").innerHTML = marks.length
       ? `<div class="table-wrap"><table><thead><tr><th>Student</th><th>Subject</th><th>Exam</th><th>Marks</th></tr></thead><tbody>${marks.map(mark => `<tr><td>${escapeHtml(mark.student?.name || mark.student_id)}</td><td>${escapeHtml(mark.subject?.name || mark.subject_id)}</td><td>${escapeHtml(mark.exam_type?.name || mark.exam_type_id)}</td><td>${mark.marks}</td></tr>`).join("")}</tbody></table></div>`
@@ -492,6 +599,31 @@ content.addEventListener("submit", async event => {
   try { await submitForm(form); }
   catch (error) { showToast(error.message, true); }
   finally { if (button?.isConnected) button.disabled = false; }
+});
+
+content.addEventListener("change", async event => {
+  const entryForm = event.target.closest('form[data-form="marks"]');
+  if (entryForm) {
+    try {
+      if (event.target.name === "class_id") {
+        await loadMarksStudents(entryForm, event.target.value);
+      } else if (event.target.name === "student_id") {
+        updateMarksSubjects(entryForm);
+      }
+    } catch (error) {
+      showToast(error.message, true);
+    }
+    return;
+  }
+
+  const searchForm = event.target.closest('form[data-form="marks-search"]');
+  if (searchForm && event.target.name === "class_id") {
+    try {
+      await loadMarksSearchStudents(searchForm, event.target.value);
+    } catch (error) {
+      showToast(error.message, true);
+    }
+  }
 });
 
 document.addEventListener("click", async event => {

@@ -67,10 +67,15 @@ func SetupRoutes(r *gin.Engine) {
 	admin.DELETE("/routines/:id", controllers.DeleteRoutine)
 
 	teacher := auth.Group("")
-	teacher.Use(middleware.RequireRole("admin", "teacher"))
+	teacher.Use(middleware.RequireRole("teacher"))
+	teacher.GET("/teacher-assignments/me", controllers.MyTeacherAssignments)
+	teacher.POST("/marks/entry", controllers.EnterMarks)
+	teacher.PUT("/marks/:id", controllers.UpdateMark)
 
+	teacherAttendance := auth.Group("")
+	teacherAttendance.Use(middleware.RequireRole("admin", "teacher"))
 	staff.GET("/attendance", controllers.ListAttendance)
-	teacher.POST("/attendance", controllers.EnterAttendance)
+	teacherAttendance.POST("/attendance", controllers.EnterAttendance)
 
 	crud[models.StudentClass](staff, admin, "/classes")
 	crud[models.StudentYear](staff, admin, "/years")
@@ -91,6 +96,4 @@ func SetupRoutes(r *gin.Engine) {
 
 	staff.GET("/marks", controllers.ListMarks)
 	staff.GET("/marks/marksheet/:id", controllers.Marksheet)
-	teacher.POST("/marks/entry", controllers.EnterMarks)
-	teacher.PUT("/marks/:id", controllers.UpdateMark)
 }
