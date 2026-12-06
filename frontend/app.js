@@ -9,7 +9,8 @@ const state = {
   studentSetup: { classes: [], years: [], groups: [], shifts: [] },
   teachers: [],
   fees: [],
-  routines: []
+  routines: [],
+  routineOptions: { classes: [], subjects: [], teachers: [] }
 };
 let attendanceStudents = [];
 let toastTimer;
@@ -224,11 +225,11 @@ async function renderTeachers() {
 function teacherForm(teacher = null) {
   const editing = Boolean(teacher);
   return `<section class="card"><h2 class="card-title">${editing ? "Edit Teacher" : "New Teacher"}</h2>
-    <form class="form-grid" data-form="teacher">
+    <form class="form-grid" data-form="teacher" autocomplete="off">
       <input name="id" type="hidden" value="${teacher?.id || ""}">
       <label>Name<input name="name" required value="${escapeHtml(teacher?.user?.name)}"></label>
-      <label>Email<input name="email" type="email" required value="${escapeHtml(teacher?.user?.email)}"></label>
-      ${editing ? "" : '<label>Temporary Password<input name="password" type="password" minlength="8" required></label>'}
+      <label>Email<input name="email" type="email" autocomplete="off" required value="${escapeHtml(teacher?.user?.email)}"></label>
+      ${editing ? "" : '<label>Temporary Password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>'}
       <label>Employee ID<input name="employee_id" value="${escapeHtml(teacher?.employee_id)}"></label>
       <label>Phone<input name="phone" value="${escapeHtml(teacher?.phone)}"></label>
       <label>Department<input name="department" value="${escapeHtml(teacher?.department)}"></label>
@@ -261,24 +262,42 @@ function feeForm(fee = null) {
 }
 
 async function renderRoutines() {
-  const routines = await api("/routines");
+  const [routines, options] = await Promise.all([
+    api("/routines"),
+    state.user.role === "admin"
+      ? Promise.all([api("/classes"), api("/subjects"), api("/teachers")])
+      : Promise.resolve(null)
+  ]);
   state.routines = routines;
+  if (options) {
+    state.routineOptions = {
+      classes: options[0],
+      subjects: options[1],
+      teachers: options[2]
+    };
+  }
   content.innerHTML = `${heading("routines", "Weekly class schedule")}
-    ${state.user.role === "admin" ? routineForm() : ""}
+    ${state.user.role === "admin" ? routineForm(null, state.routineOptions) : ""}
     <section class="card"><h2 class="card-title">Routine List</h2>
       <div class="table-wrap">${routines.length ? `<table><thead><tr><th>Day</th><th>Time</th><th>Class</th><th>Subject</th><th>Teacher</th>${state.user.role === "admin" ? "<th>Action</th>" : ""}</tr></thead><tbody>${routines.map(item => `<tr><td>${escapeHtml(item.day)}</td><td>${escapeHtml(item.start_time)}-${escapeHtml(item.end_time)}</td><td>${escapeHtml(item.class?.name || item.class_id)}</td><td>${escapeHtml(item.subject?.name || item.subject_id)}</td><td>${escapeHtml(item.teacher?.user?.name || item.teacher_id)}</td>${state.user.role === "admin" ? `<td><button data-action="edit-routine" data-id="${item.id}" type="button">Edit</button><button class="danger" data-action="delete-routine" data-id="${item.id}" type="button">Delete</button></td>` : ""}</tr>`).join("")}</tbody></table>` : '<div class="empty">No routines found.</div>'}</div>
     </section>`;
 }
 
-function routineForm(routine = null) {
+function routineForm(routine = null, options = state.routineOptions) {
   const editing = Boolean(routine);
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const selectOptions = (items, selectedId, labelFor) => {
+    const hasSelection = items.some(item => item.id === Number(selectedId));
+    return `<option value="" disabled ${hasSelection ? "" : "selected"}>Select...</option>${items.map(item =>
+      `<option value="${item.id}" ${item.id === Number(selectedId) ? "selected" : ""}>${escapeHtml(labelFor(item))}</option>`
+    ).join("")}`;
+  };
   return `<section class="card"><h2 class="card-title">${editing ? "Edit Routine" : "New Routine"}</h2>
     <form class="form-grid" data-form="routine">
       <input name="id" type="hidden" value="${routine?.id || ""}">
-      <label>Class ID<input name="class_id" type="number" min="1" required value="${routine?.class_id || ""}"></label>
-      <label>Subject ID<input name="subject_id" type="number" min="1" required value="${routine?.subject_id || ""}"></label>
-      <label>Teacher ID<input name="teacher_id" type="number" min="1" required value="${routine?.teacher_id || ""}"></label>
+      <label>Class<select name="class_id" required>${selectOptions(options.classes, routine?.class_id, item => item.name)}</select></label>
+      <label>Subject<select name="subject_id" required>${selectOptions(options.subjects, routine?.subject_id, item => item.code ? `${item.name} (${item.code})` : item.name)}</select></label>
+      <label>Teacher<select name="teacher_id" required>${selectOptions(options.teachers, routine?.teacher_id, item => item.employee_id ? `${item.user?.name} (${item.employee_id})` : item.user?.name || `Teacher ${item.id}`)}</select></label>
       <label>Day<select name="day" required>${days.map(day => `<option value="${day}" ${routine?.day === day ? "selected" : ""}>${day}</option>`).join("")}</select></label>
       <label>Start Time<input name="start_time" type="time" required value="${escapeHtml(routine?.start_time || "")}"></label>
       <label>End Time<input name="end_time" type="time" required value="${escapeHtml(routine?.end_time || "")}"></label>
@@ -475,7 +494,7 @@ document.addEventListener("click", async event => {
     } else if (action === "cancel-fee-edit") await renderFees();
     else if (action === "edit-routine") {
       const routine = state.routines.find(item => item.id === id);
-      content.querySelector('[data-form="routine"]').outerHTML = routineForm(routine);
+      content.querySelector('[data-form="routine"]').outerHTML = routineForm(routine, state.routineOptions);
     } else if (action === "cancel-routine-edit") await renderRoutines();
     else if (action === "delete-routine" && confirm("Delete this routine?")) {
       await api(`/routines/${id}`, { method: "DELETE" });
