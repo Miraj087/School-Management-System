@@ -98,7 +98,7 @@ async function openPage(page) {
     else if (page === "teachers") await renderTeachers();
     else if (page === "fees") await renderFees();
     else if (page === "routines") await renderRoutines();
-    else if (page === "attendance") renderAttendance();
+    else if (page === "attendance") await renderAttendance();
     else if (page === "marks") renderMarks();
     else if (page === "password") renderPasswordForm();
     else if (page === "setup") await renderSetup();
@@ -305,11 +305,15 @@ function routineForm(routine = null, options = state.routineOptions) {
     </form></section>`;
 }
 
-function renderAttendance() {
+async function renderAttendance() {
+  const classes = await api("/classes");
   content.innerHTML = `${heading("attendance", "Take daily attendance")}
     <section class="card"><form class="form-grid" data-form="attendance-load">
       <label>Date<input name="date" type="date" required value="${localDateString()}"></label>
-      <label>Class ID<input name="class_id" type="number" min="1" required></label>
+      <label>Class<select name="class_id" required>
+        <option value="" selected disabled>Select class</option>
+        ${classes.map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")}
+      </select></label>
       <div class="form-actions"><button class="primary" type="submit">Load Students</button></div>
     </form></section><div id="attendance-list"></div>`;
 }
