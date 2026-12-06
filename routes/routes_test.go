@@ -103,7 +103,7 @@ func TestAuthAndFeeRoleAccess(t *testing.T) {
 
 	adminToken := loginForTest(t, router, "admin@example.test")
 	createStudentRequest := httptest.NewRequest(http.MethodPost, "/api/students", bytes.NewBufferString(
-		`{"name":"New Student","student_id":"STU-300","class_id":1,"year_id":1,"shift_id":1,"password":"temporary-password-123"}`,
+		`{"name":"New Student","student_id":"STU-300","class_id":1,"year_id":1,"shift_id":1,"dob":"2010-03-01","guardian_blood_group":"O+","password":"temporary-password-123"}`,
 	))
 	createStudentRequest.Header.Set("Content-Type", "application/json")
 	createStudentRequest.Header.Set("Authorization", "Bearer "+adminToken)
@@ -111,6 +111,13 @@ func TestAuthAndFeeRoleAccess(t *testing.T) {
 	router.ServeHTTP(createStudentResponse, createStudentRequest)
 	if createStudentResponse.Code != http.StatusCreated {
 		t.Fatalf("admin POST /api/students status = %d, want %d: %s", createStudentResponse.Code, http.StatusCreated, createStudentResponse.Body.String())
+	}
+	var createdStudent models.Student
+	if err := json.Unmarshal(createStudentResponse.Body.Bytes(), &createdStudent); err != nil {
+		t.Fatal(err)
+	}
+	if createdStudent.DOB != "2010-03-01" || createdStudent.GuardianBloodGroup != "O+" {
+		t.Fatalf("created student personal details = DOB %q, guardian blood group %q", createdStudent.DOB, createdStudent.GuardianBloodGroup)
 	}
 	if bytes.Contains(createStudentResponse.Body.Bytes(), []byte("temporary-password-123")) ||
 		bytes.Contains(createStudentResponse.Body.Bytes(), []byte("$2")) {

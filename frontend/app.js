@@ -176,14 +176,20 @@ function studentForm(student = null) {
   const editing = Boolean(student);
   const options = (items, selected, placeholder) => `<option value="">${placeholder}</option>${items.map(item =>
     `<option value="${item.id}" ${item.id === selected ? "selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}`;
+  const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
   return `<section class="card"><h2 class="card-title">${editing ? "Edit Student" : "New Student"}</h2>
     <form class="form-grid" data-form="student">
       <input name="id" type="hidden" value="${student?.id || ""}">
       <label>Name<input name="name" required value="${escapeHtml(student?.name)}"></label>
       <label>Student ID<input name="student_id" value="${escapeHtml(student?.student_id)}"></label>
       <label>Roll<input name="roll" type="number" value="${student?.roll || ""}"></label>
+      <label>Date of Birth<input name="dob" type="date" max="${localDateString()}" value="${escapeHtml(student?.dob)}"></label>
       <label>Father Name<input name="father_name" value="${escapeHtml(student?.father_name)}"></label>
       <label>Mother Name<input name="mother_name" value="${escapeHtml(student?.mother_name)}"></label>
+      <label>Guardian Blood Group<select name="guardian_blood_group">
+        <option value="">Select blood group</option>
+        ${bloodGroups.map(group => `<option value="${group}" ${student?.guardian_blood_group === group ? "selected" : ""}>${group}</option>`).join("")}
+      </select></label>
       <label>Class<select name="class_id" required>${options(state.studentSetup.classes, student?.class_id, "Select class")}</select></label>
       <label>Academic Year<select name="year_id" required>${options(state.studentSetup.years, student?.year_id, "Select year")}</select></label>
       <label>Group<select name="group_id">${options(state.studentSetup.groups, student?.group_id, "Select group")}</select></label>
