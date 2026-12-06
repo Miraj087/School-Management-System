@@ -6,7 +6,7 @@
 3. এই folder থেকে `go run .` চালান, তারপর `http://localhost:8081` খুলুন।
 
 প্রথম run-এ admin account environment variable থেকে তৈরি হয়। Existing database-এ user থাকলে নতুন admin তৈরি হয় না। পুরনো database-এ আগে থেকে default password ব্যবহার হয়ে থাকলে তা অবিলম্বে বদলান।
-Frontend-এ setup, student/teacher, attendance, marks, fees ও routine-এর basic workflow আছে। শুরুতে admin-এর Setup menu থেকে class, year, shift, subject ও exam type তৈরি করুন।
+Frontend-এ setup, student/teacher, attendance, marks, fees ও routine-এর basic workflow আছে। শুরুতে admin-এর Setup menu থেকে class, year, shift, subject ও exam type তৈরি করুন। Teacher Assignment-এ teacher, class ও subject বেছে দিন; optional group/shift দিলে assignment সেটির মধ্যেই সীমাবদ্ধ থাকবে। শিক্ষক নিজের profile-এ assignment দেখতে পাবেন, আর marks entry-তে শুধু সেই অনুযায়ী class ও subject বেছে নিতে পারবেন।
 Admin শিক্ষার্থী যোগ বা edit করার সময় Date of Birth ও Guardian Blood Group দিতে পারবেন। Student ID ও অন্তত ৮ অক্ষরের login password দিলে শিক্ষার্থী account চালু হবে। শিক্ষার্থী Student ID ও password দিয়ে login করে শুধু নিজের profile, marks, attendance, fees এবং class routine দেখতে পারবে; password পরিবর্তনের সুবিধাও আছে।
 
 ## Security

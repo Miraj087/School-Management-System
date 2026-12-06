@@ -216,11 +216,18 @@ function studentTable(students, canEdit) {
 async function renderTeachers() {
   if (state.user.role === "teacher") {
     const teacher = await api("/teachers/me");
+    const assignments = teacher.assignments || [];
     content.innerHTML = `${heading("teachers", "Your teacher profile")}
       <section class="card"><h2 class="card-title">${escapeHtml(teacher.user?.name)}</h2>
         <p>Email: ${escapeHtml(teacher.user?.email)}</p><p>Employee ID: ${escapeHtml(teacher.employee_id || "—")}</p>
         <p>Department: ${escapeHtml(teacher.department || "—")}</p><p>Designation: ${escapeHtml(teacher.designation || "—")}</p>
-        <p>Phone: ${escapeHtml(teacher.phone || "—")}</p></section>`;
+        <p>Phone: ${escapeHtml(teacher.phone || "—")}</p></section>
+      <section class="card"><h2 class="card-title">My Teaching Assignments</h2>
+      ${assignments.length ? `<div class="table-wrap"><table><thead><tr><th>Class</th><th>Subject</th><th>Group</th><th>Shift</th></tr></thead><tbody>
+        ${assignments.map(item => `<tr><td>${escapeHtml(item.class?.name || item.class_id)}</td><td>${escapeHtml(item.subject?.name || item.subject_id)}</td>
+          <td>${escapeHtml(item.group?.name || "All groups")}</td><td>${escapeHtml(item.shift?.name || "All shifts")}</td></tr>`).join("")}
+      </tbody></table></div>` : '<div class="empty">No classes or subjects are assigned yet. Ask an admin to add your teaching assignments.</div>'}
+      </section>`;
     return;
   }
   const teachers = await api("/teachers");
@@ -348,6 +355,7 @@ async function renderMarks() {
       `<option value="${item.id}">${escapeHtml(item.name)}</option>`
     ).join("")}`;
     entryForm = `<section class="card"><form class="form-grid" data-form="marks">
+      <p class="muted">Choose an assigned class and student. The subject list is limited to your assignments for that student.</p>
       <label>Class<select name="class_id" required>${options(classes, classes.length ? "Select class" : "No assigned classes")}</select></label>
       <label>Student ID<select name="student_id" required disabled>${options([], "Select class first")}</select></label>
       <label>Subject<select name="subject_id" required disabled>${options([], "Select student first")}</select></label>
@@ -458,6 +466,13 @@ async function renderSetup() {
     api("/teachers")
   ]);
   const lists = Object.fromEntries(setupTypes.map((item, index) => [item.path, values[index]]));
+  const teacherById = new Map(teachers.map(teacher => [teacher.id, teacher]));
+  const selectOptions = (items, placeholder) => `<option value="" selected disabled>${placeholder}</option>${items.map(item =>
+    `<option value="${item.id}">${escapeHtml(item.name)}</option>`
+  ).join("")}`;
+  const optionalSelectOptions = (items, label) => `<option value="">All ${label.toLowerCase()}s</option>${items.map(item =>
+    `<option value="${item.id}">${escapeHtml(item.name)}</option>`
+  ).join("")}`;
   content.innerHTML = `${heading("setup", "Create classes, subjects, and teacher assignments")}
     ${setupTypes.map(item => `<section class="card"><h2 class="card-title">${item.label}</h2>
       <form class="inline-form" data-form="setup" data-path="${item.path}">
@@ -467,12 +482,14 @@ async function renderSetup() {
     </section>`).join("")}
     <section class="card"><h2 class="card-title">Teacher Assignment</h2>
       <form class="form-grid" data-form="teacher-assignment">
-        <label>Teacher<select name="teacher_id" required>${teachers.map(teacher => `<option value="${teacher.id}">${escapeHtml(teacher.user?.name)}</option>`).join("")}</select></label>
-        <label>Class ID<input name="class_id" type="number" min="1" required></label>
-        <label>Subject ID<input name="subject_id" type="number" min="1" required></label>
+        <label>Teacher<select name="teacher_id" required>${selectOptions(teachers.map(teacher => ({ id: teacher.id, name: teacher.user?.name || `Teacher ${teacher.id}` })), "Select teacher")}</select></label>
+        <label>Class<select name="class_id" required>${selectOptions(lists["/classes"], "Select class")}</select></label>
+        <label>Subject<select name="subject_id" required>${selectOptions(lists["/subjects"], "Select subject")}</select></label>
+        <label>Group (optional)<select name="group_id">${optionalSelectOptions(lists["/groups"], "group")}</select></label>
+        <label>Shift (optional)<select name="shift_id">${optionalSelectOptions(lists["/shifts"], "shift")}</select></label>
         <div class="form-actions"><button class="primary" type="submit">Assign</button></div>
       </form>
-      <div class="table-wrap">${assignments.length ? `<table><thead><tr><th>ID</th><th>Teacher</th><th>Class</th><th>Subject</th><th>Action</th></tr></thead><tbody>${assignments.map(item => `<tr><td>${item.id}</td><td>${item.teacher_id}</td><td>${escapeHtml(item.class?.name || item.class_id)}</td><td>${escapeHtml(item.subject?.name || item.subject_id)}</td><td><button class="danger" type="button" data-action="delete-assignment" data-id="${item.id}">Delete</button></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No assignments found.</div>'}</div>
+      <div class="table-wrap">${assignments.length ? `<table><thead><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Group</th><th>Shift</th><th>Action</th></tr></thead><tbody>${assignments.map(item => `<tr><td>${escapeHtml(teacherById.get(item.teacher_id)?.user?.name || item.teacher_id)}</td><td>${escapeHtml(item.class?.name || item.class_id)}</td><td>${escapeHtml(item.subject?.name || item.subject_id)}</td><td>${escapeHtml(item.group?.name || "All groups")}</td><td>${escapeHtml(item.shift?.name || "All shifts")}</td><td><button class="danger" type="button" data-action="delete-assignment" data-id="${item.id}">Delete</button></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No assignments found.</div>'}</div>
     </section>`;
 }
 
@@ -584,6 +601,8 @@ async function submitForm(form) {
     data.teacher_id = Number(data.teacher_id);
     data.class_id = Number(data.class_id);
     data.subject_id = Number(data.subject_id);
+    data.group_id = data.group_id ? Number(data.group_id) : null;
+    data.shift_id = data.shift_id ? Number(data.shift_id) : null;
     await api("/teacher-assignments", { method: "POST", body: JSON.stringify(data) });
     showToast("Teacher assignment added");
     await renderSetup();

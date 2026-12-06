@@ -59,8 +59,9 @@ func TestAuthAndFeeRoleAccess(t *testing.T) {
 	year := models.StudentYear{Name: "2026"}
 	shift := models.StudentShift{Name: "Morning"}
 	subject := models.Subject{Name: "Math"}
+	unassignedSubject := models.Subject{Name: "Science"}
 	exam := models.ExamType{Name: "Final"}
-	for _, value := range []interface{}{&class, &year, &shift, &subject, &exam} {
+	for _, value := range []interface{}{&class, &year, &shift, &subject, &unassignedSubject, &exam} {
 		if err := db.Create(value).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -174,6 +175,22 @@ func TestAuthAndFeeRoleAccess(t *testing.T) {
 	if len(teacherAssignments) != 1 || teacherAssignments[0].ClassID != class.ID || teacherAssignments[0].SubjectID != subject.ID {
 		t.Fatalf("teacher assignments = %#v, want the teacher's assigned class and subject", teacherAssignments)
 	}
+	teacherProfileRequest := httptest.NewRequest(http.MethodGet, "/api/teachers/me", nil)
+	teacherProfileRequest.Header.Set("Authorization", "Bearer "+teacherToken)
+	teacherProfileResponse := httptest.NewRecorder()
+	router.ServeHTTP(teacherProfileResponse, teacherProfileRequest)
+	if teacherProfileResponse.Code != http.StatusOK {
+		t.Fatalf("teacher GET /api/teachers/me status = %d, want %d: %s", teacherProfileResponse.Code, http.StatusOK, teacherProfileResponse.Body.String())
+	}
+	var teacherProfile models.Teacher
+	if err := json.Unmarshal(teacherProfileResponse.Body.Bytes(), &teacherProfile); err != nil {
+		t.Fatal(err)
+	}
+	if len(teacherProfile.Assignments) != 1 ||
+		teacherProfile.Assignments[0].Class.Name != class.Name ||
+		teacherProfile.Assignments[0].Subject.Name != subject.Name {
+		t.Fatalf("teacher profile assignments = %#v, want assigned class and subject names", teacherProfile.Assignments)
+	}
 	markEntryRequest := httptest.NewRequest(http.MethodPost, "/api/marks/entry", bytes.NewBufferString(
 		`{"exam_type_id":1,"year_id":1,"subject_id":1,"entries":[{"student_code":"STU-100","marks":45}]}`,
 	))
@@ -183,6 +200,23 @@ func TestAuthAndFeeRoleAccess(t *testing.T) {
 	router.ServeHTTP(markEntryResponse, markEntryRequest)
 	if markEntryResponse.Code != http.StatusOK {
 		t.Fatalf("teacher POST /api/marks/entry status = %d, want %d: %s", markEntryResponse.Code, http.StatusOK, markEntryResponse.Body.String())
+	}
+	unassignedMarkBody, err := json.Marshal(map[string]interface{}{
+		"exam_type_id": exam.ID,
+		"year_id":      year.ID,
+		"subject_id":   unassignedSubject.ID,
+		"entries":      []map[string]interface{}{{"student_code": "STU-100", "marks": 45}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	unassignedMarkRequest := httptest.NewRequest(http.MethodPost, "/api/marks/entry", bytes.NewReader(unassignedMarkBody))
+	unassignedMarkRequest.Header.Set("Content-Type", "application/json")
+	unassignedMarkRequest.Header.Set("Authorization", "Bearer "+teacherToken)
+	unassignedMarkResponse := httptest.NewRecorder()
+	router.ServeHTTP(unassignedMarkResponse, unassignedMarkRequest)
+	if unassignedMarkResponse.Code != http.StatusForbidden {
+		t.Fatalf("teacher POST /api/marks/entry for unassigned subject status = %d, want %d", unassignedMarkResponse.Code, http.StatusForbidden)
 	}
 	var savedMark models.Mark
 	if err := db.Where("student_id = ? AND subject_id = ? AND exam_type_id = ? AND year_id = ?",
