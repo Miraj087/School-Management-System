@@ -5,23 +5,45 @@
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="theme-color" content="#142d4e">
  <title>School Management</title>
- <link rel="stylesheet" href="/assets/styles.css">
- <script src="/assets/app.js?v=2" defer></script>
+ <link rel="stylesheet" href="/assets/styles.css?v=3">
+ <script src="/assets/app.js?v=3" defer></script>
 </head>
 <body>
  <div id="toast" role="status" aria-live="polite"></div>
  <main id="login-view" class="login-view">
- <section class="login-card">
- <div class="brand-mark">S</div>
- <p class="eyebrow">SCHOOL MANAGEMENT</p>
- <h1>Welcome</h1>
- <p class="muted">Sign in with your account</p>
- <form id="login-form" class="stack">
- <label>Email or Student ID<input name="identifier" autocomplete="username" required></label>
- <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
- <button class="primary" type="submit">Login</button>
- </form>
- </section>
+ <div class="login-shell">
+  <section class="login-welcome">
+   <a class="login-brand" href="/" aria-label="SchoolDesk home">
+    <span class="brand-mark">S</span><span>School<span class="brand-light">Desk</span></span>
+   </a>
+   <div class="login-welcome-copy">
+    <p class="login-kicker">A SMARTER SCHOOL DAY</p>
+    <h2>One place for<br><span>every school story.</span></h2>
+    <p class="login-description">Bring students, teachers, classes, and school activities together in one friendly workspace.</p>
+    <div class="login-features">
+     <span><b>✓</b> Student records</span>
+     <span><b>✓</b> Attendance and results</span>
+     <span><b>✓</b> Classes and routines</span>
+    </div>
+   </div>
+   <div class="login-illustration" aria-hidden="true">
+    <span class="illustration-ring"></span><span class="illustration-cap">🎓</span>
+    <span class="illustration-book">📚</span><span class="illustration-star">✦</span>
+   </div>
+   <p class="login-footer">A brighter way to manage learning.</p>
+  </section>
+  <section class="login-card">
+   <div class="login-card-mark brand-mark">S</div>
+   <p class="eyebrow">WELCOME BACK</p>
+   <h1>Sign in</h1>
+   <p class="muted">Use your school account to continue.</p>
+   <form id="login-form" class="stack">
+    <label>Email or Student ID<input name="identifier" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">Login <span aria-hidden="true">→</span></button>
+   </form>
+  </section>
+ </div>
  </main>
 
  <div id="app-view" class="app-view" hidden>

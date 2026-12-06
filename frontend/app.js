@@ -116,20 +116,65 @@ async function renderDashboard() {
     return;
   }
   const [students, routines] = await Promise.all([api("/students"), api("/routines")]);
-  let teacherCount = "—";
-  if (["admin", "teacher"].includes(state.user.role)) {
-    const teachers = await api(state.user.role === "admin" ? "/teachers" : "/teachers/me");
-    teacherCount = Array.isArray(teachers) ? teachers.length : 1;
+  let thirdStat;
+  if (state.user.role === "admin") {
+    const teachers = await api("/teachers");
+    thirdStat = { icon: "👩‍🏫", label: "Teachers", value: teachers.length, detail: "Teaching staff" };
+  } else if (state.user.role === "teacher") {
+    const teacher = await api("/teachers/me");
+    const assignments = teacher.assignments || [];
+    thirdStat = { icon: "📚", label: "My Assignments", value: assignments.length, detail: "Classes and subjects" };
+  } else {
+    const fees = await api("/fees");
+    thirdStat = { icon: "💳", label: "Fee Records", value: fees.length, detail: "Student fee entries" };
   }
+  const quickActions = [
+    { page: "students", icon: "🎓", detail: "Student records and classes" },
+    { page: "attendance", icon: "✅", detail: "Daily attendance" },
+    { page: "marks", icon: "📝", detail: "Results and marks" },
+    { page: "routines", icon: "📅", detail: "Class schedules" },
+    { page: "fees", icon: "💳", detail: "Payments and dues" },
+    { page: "setup", icon: "⚙️", detail: "School settings" }
+  ].filter(action => pageInfo[action.page].roles.includes(state.user.role));
+
   content.innerHTML = `${heading("dashboard", "Overview of your school information")}
+    <section class="dashboard-hero">
+      <div class="hero-copy">
+        <span class="hero-kicker">YOUR SCHOOL, AT A GLANCE</span>
+        <h2>Welcome back, ${escapeHtml(state.user.name)}!</h2>
+        <p>Keep your school day organized from one simple workspace.</p>
+        <span class="hero-chip"><span class="online-dot"></span> School workspace</span>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="hero-orbit"></span><span class="hero-book">📚</span>
+        <span class="hero-cap">🎓</span><span class="hero-star">✦</span>
+      </div>
+    </section>
     <div class="stats">
-      <section class="stat-card"><span>Total Students</span><strong>${students.length}</strong></section>
-      <section class="stat-card"><span>Weekly Routines</span><strong>${routines.length}</strong></section>
-      <section class="stat-card"><span>Teachers</span><strong>${teacherCount}</strong></section>
+      ${dashboardStat("🎓", "Total Students", students.length, "Student records")}
+      ${dashboardStat("📅", "Weekly Routines", routines.length, "Scheduled classes")}
+      ${dashboardStat(thirdStat.icon, thirdStat.label, thirdStat.value, thirdStat.detail)}
     </div>
-    <section class="card spaced-card"><h2 class="card-title">Get Started</h2>
-      <p class="muted">Use the left menu to manage students, attendance, marks, fees, and class routines.</p>
+    <section class="quick-section">
+      <div class="section-heading">
+        <div><span class="section-kicker">JUMP RIGHT IN</span><h2>Quick access</h2></div>
+        <p>Open the tools you use most.</p>
+      </div>
+      <div class="quick-grid">${quickActions.map(action => `
+        <button class="quick-card" type="button" data-page="${action.page}">
+          <span class="quick-icon" aria-hidden="true">${action.icon}</span>
+          <span class="quick-copy"><strong>${pageInfo[action.page].title}</strong><small>${action.detail}</small></span>
+          <span class="quick-arrow" aria-hidden="true">→</span>
+        </button>`).join("")}
+      </div>
     </section>`;
+}
+
+function dashboardStat(icon, label, value, detail) {
+  return `<section class="stat-card">
+    <span class="stat-icon" aria-hidden="true">${icon}</span>
+    <div class="stat-copy"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(detail)}</small></div>
+  </section>`;
 }
 
 async function renderStudentDashboard() {
@@ -138,11 +183,25 @@ async function renderStudentDashboard() {
     api("/student/fees"), api("/student/routines")
   ]);
   content.innerHTML = `${heading("dashboard", "Your profile, results, attendance, fees, and routines")}
-    <section class="card"><h2 class="card-title">${escapeHtml(student.name)}</h2>
-      <p>Student ID: ${escapeHtml(student.student_id || "—")} · Roll: ${student.roll || "—"}</p>
-      <p>Class: ${escapeHtml(student.class?.name || student.class_id)} · Year: ${escapeHtml(student.year?.name || student.year_id)}</p>
-      <p>Group: ${escapeHtml(student.group?.name || "—")} · Shift: ${escapeHtml(student.shift?.name || student.shift_id)}</p>
+    <section class="dashboard-hero student-hero">
+      <div class="hero-copy">
+        <span class="hero-kicker">STUDENT PORTAL</span>
+        <h2>Welcome, ${escapeHtml(student.name)}!</h2>
+        <p>Here is your learning overview. Keep up the great work.</p>
+        <div class="hero-tags">
+          <span>Class ${escapeHtml(student.class?.name || student.class_id)}</span>
+          <span>Year ${escapeHtml(student.year?.name || student.year_id)}</span>
+          <span>ID ${escapeHtml(student.student_id || "—")}</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true"><span class="hero-orbit"></span><span class="hero-cap">🎓</span><span class="hero-star">✦</span></div>
     </section>
+    <div class="stats student-stats">
+      ${dashboardStat("📝", "Marks", marks.length, "Published results")}
+      ${dashboardStat("✅", "Attendance", attendance.length, "Attendance records")}
+      ${dashboardStat("💳", "Fees", fees.length, "Fee records")}
+      ${dashboardStat("📅", "Routines", routines.length, "Scheduled classes")}
+    </div>
     <section class="card"><h2 class="card-title">My Marks</h2>${marks.length
       ? `<div class="table-wrap"><table><thead><tr><th>Subject</th><th>Exam</th><th>Year</th><th>Marks</th></tr></thead><tbody>${marks.map(mark => `<tr><td>${escapeHtml(mark.subject?.name || mark.subject_id)}</td><td>${escapeHtml(mark.exam_type?.name || mark.exam_type_id)}</td><td>${mark.year_id}</td><td>${mark.marks}</td></tr>`).join("")}</tbody></table></div>`
       : '<div class="empty">No marks have been published.</div>'}</section>
@@ -453,7 +512,7 @@ function renderPasswordForm() {
 
 async function renderSetup() {
   const setupTypes = [
-    { path: "/classes", label: "Class" },
+    { path: "/classes", label: "Class", nameLabel: "Class" },
     { path: "/years", label: "Academic Year" },
     { path: "/groups", label: "Group" },
     { path: "/shifts", label: "Shift" },
@@ -476,9 +535,9 @@ async function renderSetup() {
   content.innerHTML = `${heading("setup", "Create classes, subjects, and teacher assignments")}
     ${setupTypes.map(item => `<section class="card"><h2 class="card-title">${item.label}</h2>
       <form class="inline-form" data-form="setup" data-path="${item.path}">
-        <label>Name<input name="name" required></label>${item.code ? '<label>Code<input name="code"></label>' : ""}
+        <label>${item.nameLabel || "Name"}<input name="name" required></label>${item.code ? '<label>Code<input name="code"></label>' : ""}
         <button class="primary" type="submit">Add</button>
-      </form><div class="table-wrap">${lists[item.path].length ? `<table><thead><tr><th>ID</th><th>Name</th>${item.code ? "<th>Code</th>" : ""}<th>Action</th></tr></thead><tbody>${lists[item.path].map(entry => `<tr><td>${entry.id}</td><td>${escapeHtml(entry.name)}</td>${item.code ? `<td>${escapeHtml(entry.code || "—")}</td>` : ""}<td><button class="danger" type="button" data-action="delete-setup" data-path="${item.path}" data-id="${entry.id}">Delete</button></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No items found.</div>'}</div>
+      </form><div class="table-wrap">${lists[item.path].length ? `<table><thead><tr><th>ID</th><th>${item.nameLabel || "Name"}</th>${item.code ? "<th>Code</th>" : ""}<th>Action</th></tr></thead><tbody>${lists[item.path].map(entry => `<tr><td>${entry.id}</td><td>${escapeHtml(entry.name)}</td>${item.code ? `<td>${escapeHtml(entry.code || "—")}</td>` : ""}<td><button class="danger" type="button" data-action="delete-setup" data-path="${item.path}" data-id="${entry.id}">Delete</button></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No items found.</div>'}</div>
     </section>`).join("")}
     <section class="card"><h2 class="card-title">Teacher Assignment</h2>
       <form class="form-grid" data-form="teacher-assignment">
