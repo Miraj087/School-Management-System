@@ -1,46 +1,39 @@
-# School Management Backend
+# School Management Backend (Go + Gin + GORM + SQLite)
 
-## Run
+## চালানো
+1. `.env` না থাকলে `.env.example` কপি করে `.env` বানান। `.env` আগে থেকেই থাকলে সেটি overwrite করবেন না—প্রয়োজনীয় variable-গুলো যোগ করুন।
+2. `JWT_SECRET`-এ কমপক্ষে ৩২ byte-এর secret, এবং প্রথমবার চালালে `INITIAL_ADMIN_EMAIL` ও কমপক্ষে ১২ অক্ষরের `INITIAL_ADMIN_PASSWORD` দিন।
+3. এই folder থেকে `go run .` চালান, তারপর `http://localhost:8081` খুলুন।
 
-1. If `.env` is missing, copy `.env.example` to `.env`. If `.env` already exists, do not overwrite it; add the required variables.
-2. Set a JWT secret of at least 32 bytes in `JWT_SECRET`. On the first run, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` (at least 12 characters).
-3. Run `go run .` from this folder, then open `http://localhost:8081`.
-
-## Overview
-
-The first run creates an admin account from environment variables. An existing database is not overwritten with a new admin account.
-
-The frontend includes setup, student, teacher, attendance, marks, fees, and routine workflows.
+প্রথম run-এ admin account environment variable থেকে তৈরি হয়। Existing database-এ user থাকলে নতুন admin তৈরি হয় না। পুরনো database-এ আগে থেকে default password ব্যবহার হয়ে থাকলে তা অবিলম্বে বদলান।
+Frontend-এ setup, student/teacher, attendance, marks, fees ও routine-এর basic workflow আছে। শুরুতে admin-এর Setup menu থেকে class, year, shift, subject ও exam type তৈরি করুন।
+Admin শিক্ষার্থী যোগ বা edit করার সময় Student ID ও অন্তত ৮ অক্ষরের login password দিলে শিক্ষার্থী account চালু হবে। শিক্ষার্থী Student ID ও password দিয়ে login করে শুধু নিজের profile, marks, attendance, fees এবং class routine দেখতে পারবে; password পরিবর্তনের সুবিধাও আছে।
 
 ## Security
-
-- The server does not start if the JWT secret is too short.
-- The frontend is served from the same origin. Set `CORS_ALLOWED_ORIGINS` for other origins.
-- Keep `.env`, the SQLite database, and the backup folder out of public repositories.
+- JWT secret ছোট হলে server start হবে না।
+- Frontend একই origin-এ serve হয়; অন্য origin থেকে API দরকার হলে `CORS_ALLOWED_ORIGINS`-এ comma-separated origin দিন।
+- `.env`, SQLite database ও backup folder `.gitignore`-এ বাদ আছে। এগুলো public repository-তে commit করবেন না।
 
 ## Database backup
+এই folder থেকে `go run . backup` চালান; Windows-এ `.\backup.ps1`-ও ব্যবহার করা যায়। Backup `BACKUP_DIR`-এ timestamp-সহ SQLite snapshot হিসেবে তৈরি হয় (default: `backups\`)।
 
-Run `go run . backup` from this folder. On Windows, `backup.ps1` is also available.
-
-Backups are timestamped SQLite snapshots in `BACKUP_DIR` (default: `backups/`).
-
-Before restoring, stop the server and replace the database file referenced by `DB_PATH`, then restart the server.
+Restore করার আগে server বন্ধ করুন, backup file-টি `DB_PATH`-এর database file হিসেবে রাখুন, তারপর server চালু করুন।
 
 ## API tests
+    go test ./...
 
-Run:
-
-```sh
-go test ./...
-```
+এর মধ্যে HTTP-level login/authorization tests, frontend static asset tests, CORS tests এবং SQLite backup test আছে।
 
 ## Fees
-
-Admin or accountant tokens can use:
-
-- `GET /api/fees` - filter by `student_id`, `period`, `status` (`unpaid`, `partial`, `paid`)
-- `PUT /api/fees/:id` - update fee information or `paid_amount`
+Admin বা accountant token দিয়ে:
+- `GET /api/fees` — `student_id`, `period`, `status` filter সমর্থিত (`unpaid`, `partial`, `paid`)
+- `POST /api/fees` — `student_id`, `title`, `period`, `amount`, optional `paid_amount`
+- `PUT /api/fees/:id` — fee info বা `paid_amount` update
+- `DELETE /api/fees/:id`
 
 ## Weekly routine
+Login করা user routine দেখতে পারে:
+- `GET /api/routines` — optional `class_id`, `day`, `teacher_id` filter
+- Admin: `POST`, `PUT /api/routines/:id`, `DELETE /api/routines/:id`
 
-Routine JSON uses `class_id`, `subject_id`, `teacher_id`, `day`, `start_time`, and `end_time`. Days use Monday-Sunday, and times use `HH:MM`. Overlapping routines for the same class are rejected.
+Routine JSON-এ `class_id`, `subject_id`, `teacher_id`, `day`, `start_time`, `end_time` দিন। Day Monday-Sunday এবং time `HH:MM` format-এ হতে হবে। একই class-এর overlapping routine গ্রহণ করা হবে না।

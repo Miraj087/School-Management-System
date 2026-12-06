@@ -99,7 +99,7 @@ async function openPage(page) {
     else if (page === "fees") await renderFees();
     else if (page === "routines") await renderRoutines();
     else if (page === "attendance") await renderAttendance();
-    else if (page === "marks") renderMarks();
+    else if (page === "marks") await renderMarks();
     else if (page === "password") renderPasswordForm();
     else if (page === "setup") await renderSetup();
   } catch (error) {
@@ -318,13 +318,21 @@ async function renderAttendance() {
     </form></section><div id="attendance-list"></div>`;
 }
 
-function renderMarks() {
+async function renderMarks() {
+  const [subjects, examTypes, years] = await Promise.all([
+    api("/subjects"),
+    api("/exam-types"),
+    api("/years")
+  ]);
+  const options = (items, placeholder) => `<option value="" selected disabled>${placeholder}</option>${items.map(item =>
+    `<option value="${item.id}">${escapeHtml(item.name)}</option>`
+  ).join("")}`;
   content.innerHTML = `${heading("marks", "Enter and search student marks")}
     <section class="card"><form class="form-grid" data-form="marks">
       <label>Student ID<input name="student_id" type="number" min="1" required></label>
-      <label>Subject ID<input name="subject_id" type="number" min="1" required></label>
-      <label>Exam Type ID<input name="exam_type_id" type="number" min="1" required></label>
-      <label>Year ID<input name="year_id" type="number" min="1" required></label>
+      <label>Subject<select name="subject_id" required>${options(subjects, "Select subject")}</select></label>
+      <label>Exam Type<select name="exam_type_id" required>${options(examTypes, "Select exam type")}</select></label>
+      <label>Academic Year<select name="year_id" required>${options(years, "Select year")}</select></label>
       <label>Marks<input name="marks" type="number" min="0" max="100" step="0.01" required></label>
       <div class="form-actions"><button class="primary" type="submit">Save Marks</button></div>
     </form></section>
