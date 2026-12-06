@@ -409,11 +409,26 @@ async function submitForm(form) {
     await renderRoutines();
   } else if (form.dataset.form === "attendance-load") {
     const params = new URLSearchParams({ class_id: data.class_id });
-    attendanceStudents = await api(`/students?${params}`);
+    const attendanceParams = new URLSearchParams({ class_id: data.class_id, date: data.date });
+    const [students, existingAttendance] = await Promise.all([
+      api(`/students?${params}`),
+      api(`/attendance?${attendanceParams}`)
+    ]);
+    attendanceStudents = students;
+    const statusByStudent = new Map(existingAttendance.map(item => [item.student_id, item.status]));
     const list = document.querySelector("#attendance-list");
     list.innerHTML = attendanceStudents.length
       ? `<section class="card"><form data-form="attendance-save"><input name="date" type="hidden" value="${data.date}"><input name="class_id" type="hidden" value="${data.class_id}">
-          <h2 class="card-title">Mark Attendance</h2><div class="table-wrap"><table><thead><tr><th>Student</th><th>Roll</th><th>Status</th></tr></thead><tbody>${attendanceStudents.map(student => `<tr><td>${escapeHtml(student.name)}</td><td>${student.roll || "—"}</td><td><select name="status-${student.id}"><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="leave">Leave</option></select></td></tr>`).join("")}</tbody></table></div><button class="primary" type="submit">Save Attendance</button></form></section>`
+          <h2 class="card-title">Mark Attendance</h2><div class="table-wrap"><table><thead><tr><th>Student</th><th>Roll</th><th>Status</th></tr></thead><tbody>${attendanceStudents.map(student => {
+            const status = statusByStudent.get(student.id);
+            return `<tr><td>${escapeHtml(student.name)}</td><td>${student.roll || "—"}</td><td><select name="status-${student.id}" required>
+              <option value="" disabled ${status ? "" : "selected"}>Select status</option>
+              <option value="present" ${status === "present" ? "selected" : ""}>Present</option>
+              <option value="absent" ${status === "absent" ? "selected" : ""}>Absent</option>
+              <option value="late" ${status === "late" ? "selected" : ""}>Late</option>
+              <option value="leave" ${status === "leave" ? "selected" : ""}>Leave</option>
+            </select></td></tr>`;
+          }).join("")}</tbody></table></div><button class="primary" type="submit">Save Attendance</button></form></section>`
       : '<section class="card empty">No students found in this class.</section>';
   } else if (form.dataset.form === "attendance-save") {
     const entries = attendanceStudents.map(student => ({
