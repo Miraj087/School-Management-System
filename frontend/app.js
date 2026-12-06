@@ -314,26 +314,64 @@ function teacherForm(teacher = null) {
 }
 
 async function renderFees() {
-  const fees = await api("/fees");
+  const [fees, classes] = await Promise.all([api("/fees"), api("/classes")]);
   state.fees = fees;
   content.innerHTML = `${heading("fees", "Fee records and payment status")}
-    ${feeForm()}<section class="card"><h2 class="card-title">Fee List</h2>
-      <div class="table-wrap">${fees.length ? `<table><thead><tr><th>Student</th><th>Fee</th><th>Period</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>${fees.map(fee => `<tr><td>${escapeHtml(fee.student?.name || fee.student_id)}</td><td>${escapeHtml(fee.title)}</td><td>${escapeHtml(fee.period)}</td><td>${fee.amount}</td><td>${fee.paid_amount}</td><td>${fee.due_amount}</td><td><span class="badge ${escapeHtml(fee.status)}">${escapeHtml(fee.status)}</span></td><td><button type="button" data-action="edit-fee" data-id="${fee.id}">Edit</button></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No fee records found.</div>'}</div>
+    ${feeForm(null, classes)}<section class="card"><h2 class="card-title">Fee List</h2>
+      <div class="table-wrap">${fees.length ? `<table><thead><tr><th>Student ID / Name</th><th>Fee</th><th>Period</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>${fees.map(fee => `<tr><td>${escapeHtml(feeStudentLabel(fee))}</td><td>${escapeHtml(fee.title)}</td><td>${escapeHtml(fee.period)}</td><td>${fee.amount}</td><td>${fee.paid_amount}</td><td>${fee.due_amount}</td><td><span class="badge ${escapeHtml(fee.status)}">${escapeHtml(fee.status)}</span></td><td><button type="button" data-action="edit-fee" data-id="${fee.id}">Edit</button></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No fee records found.</div>'}</div>
     </section>`;
 }
 
-function feeForm(fee = null) {
+function feeForm(fee = null, classes = []) {
   const editing = Boolean(fee);
+  const classOptions = `<option value="" selected disabled>${classes.length ? "Select class" : "No classes found"}</option>${classes.map(item =>
+    `<option value="${item.id}">${escapeHtml(item.name)}</option>`
+  ).join("")}`;
+  const studentField = editing
+    ? `<label>Student<input value="${escapeHtml(feeStudentLabel(fee))}" readonly><input name="student_id" type="hidden" value="${fee.student_id}"></label>`
+    : `<label>Class<select name="class_id" required ${classes.length ? "" : "disabled"}>${classOptions}</select></label>
+      <label>Student<select name="student_id" required disabled><option value="" selected disabled>Select class first</option></select></label>`;
   return `<section class="card"><h2 class="card-title">${editing ? "Edit Fee" : "New Fee"}</h2>
     <form class="form-grid" data-form="fee">
       <input name="id" type="hidden" value="${fee?.id || ""}">
-      <label>Student ID<input name="student_id" type="number" min="1" required value="${fee?.student_id || ""}" ${editing ? "readonly" : ""}></label>
+      ${editing ? "" : '<p class="muted">Choose a class first, then select the student by ID and name.</p>'}
+      ${studentField}
       <label>Fee Title<input name="title" required value="${escapeHtml(fee?.title)}"></label>
       <label>Period<input name="period" placeholder="2026-01" required value="${escapeHtml(fee?.period)}"></label>
       <label>Total Amount<input name="amount" type="number" min="0.01" step="0.01" required value="${fee?.amount ?? ""}"></label>
       <label>Paid Amount<input name="paid_amount" type="number" min="0" step="0.01" value="${fee?.paid_amount ?? 0}"></label>
       <div class="form-actions"><button class="primary" type="submit">${editing ? "Update Fee" : "Add Fee"}</button>${editing ? '<button type="button" data-action="cancel-fee-edit">Cancel</button>' : ""}</div>
     </form></section>`;
+}
+
+function feeStudentLabel(fee) {
+  const student = fee.student;
+  return student
+    ? `${student.student_id || `Record ${student.id}`} · ${student.name}`
+    : `Record ${fee.student_id}`;
+}
+
+function feeStudentOptions(students, placeholder) {
+  return `<option value="" selected disabled>${escapeHtml(placeholder)}</option>${students.map(student => {
+    const studentID = student.student_id || `Record ${student.id}`;
+    const roll = student.roll ? ` · Roll ${student.roll}` : "";
+    return `<option value="${student.id}">${escapeHtml(`${studentID} · ${student.name}${roll}`)}</option>`;
+  }).join("")}`;
+}
+
+async function loadFeeStudents(form, classID) {
+  const studentSelect = form.elements.student_id;
+  studentSelect.disabled = true;
+  studentSelect.innerHTML = '<option value="" selected disabled>Loading students...</option>';
+
+  const params = new URLSearchParams({ class_id: classID });
+  const students = await api(`/students?${params}`);
+  if (!form.isConnected || form.elements.class_id.value !== String(classID)) return;
+  studentSelect.innerHTML = feeStudentOptions(
+    students,
+    students.length ? "Select student" : "No students in this class"
+  );
+  studentSelect.disabled = students.length === 0;
 }
 
 async function renderRoutines() {
@@ -573,7 +611,12 @@ async function submitForm(form) {
     showToast(id ? "Teacher updated" : "Teacher added");
     await renderTeachers();
   } else if (form.dataset.form === "fee") {
-    data.student_id = Number(data.student_id);
+    const studentID = Number(data.student_id);
+    if (!Number.isInteger(studentID) || studentID < 1) {
+      throw new Error("Choose a class and student first.");
+    }
+    data.student_id = studentID;
+    delete data.class_id;
     data.amount = Number(data.amount);
     data.paid_amount = Number(data.paid_amount || 0);
     await api(id ? `/fees/${id}` : "/fees", { method: id ? "PUT" : "POST", body: JSON.stringify(data) });
@@ -680,6 +723,16 @@ content.addEventListener("submit", async event => {
 });
 
 content.addEventListener("change", async event => {
+  const feeEntryForm = event.target.closest('form[data-form="fee"]');
+  if (feeEntryForm && event.target.name === "class_id") {
+    try {
+      await loadFeeStudents(feeEntryForm, event.target.value);
+    } catch (error) {
+      showToast(error.message, true);
+    }
+    return;
+  }
+
   const entryForm = event.target.closest('form[data-form="marks"]');
   if (entryForm) {
     try {

@@ -9,6 +9,14 @@
 Frontend-এ setup, student/teacher, attendance, marks, fees ও routine-এর basic workflow আছে। শুরুতে admin-এর Setup menu থেকে class, year, shift, subject ও exam type তৈরি করুন। Teacher Assignment-এ teacher, class ও subject বেছে দিন; optional group/shift দিলে assignment সেটির মধ্যেই সীমাবদ্ধ থাকবে। শিক্ষক নিজের profile-এ assignment দেখতে পাবেন, আর marks entry-তে শুধু সেই অনুযায়ী class ও subject বেছে নিতে পারবেন।
 Admin শিক্ষার্থী যোগ বা edit করার সময় Date of Birth ও Guardian Blood Group দিতে পারবেন। Student ID ও অন্তত ৮ অক্ষরের login password দিলে শিক্ষার্থী account চালু হবে। শিক্ষার্থী Student ID ও password দিয়ে login করে শুধু নিজের profile, marks, attendance, fees এবং class routine দেখতে পারবে; password পরিবর্তনের সুবিধাও আছে।
 
+## Bulk student import
+`data/students.json`-এ থাকা ১০০ জনের তথ্য database-এ যোগ করতে আগে backup নিয়ে এই folder থেকে চালান:
+
+    go run . backup
+    go run . import-students
+
+Import command শুধু অনুপস্থিত Student ID যোগ করে; একই Student ID আগে থাকলে record overwrite না করে skip করে। এটি Class 1–10 ও Year 2026 নিশ্চিত করে, Class 9–10-এর group বসায়, এবং প্রতি class-এ odd roll-কে Morning ও even roll-কে Day shift দেয়। Existing `Morining` shift থাকলে সেটির নাম `Morning` করে দেয়। এই তালিকার student account-এ login password তৈরি হয় না।
+
 ## Security
 - JWT secret ছোট হলে server start হবে না।
 - Frontend একই origin-এ serve হয়; অন্য origin থেকে API দরকার হলে `CORS_ALLOWED_ORIGINS`-এ comma-separated origin দিন।

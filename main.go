@@ -38,6 +38,19 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "import-students" {
+		config.ConnectDatabase()
+		if err := migrateStudentImportTables(config.DB); err != nil {
+			log.Fatal("Student import migration failed: ", err)
+		}
+		inserted, skipped, err := importStudentSeed(config.DB)
+		if err != nil {
+			log.Fatal("Student import failed: ", err)
+		}
+		log.Printf("Student import complete: %d inserted, %d already present", inserted, skipped)
+		return
+	}
+
 	if err := validateJWTSecret(os.Getenv("JWT_SECRET")); err != nil {
 		log.Fatal(err)
 	}
