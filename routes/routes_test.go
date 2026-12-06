@@ -21,207 +21,207 @@ func TestAuthAndFeeRoleAccess(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	t.Setenv("JWT_SECRET", "test-secret-with-more-than-thirty-two-bytes")
 
-	previousDB:= config.DB
-	db, err:= gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "api-test.db")), &gorm.Config{})
-	if err!= nil {
- t.Fatal(err)
-}
+	previousDB := config.DB
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "api-test.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	config.DB = db
 	t.Cleanup(func() {
- config.DB = previousDB
- if sqlDB, err:= db.DB(); err == nil {
- _ = sqlDB.Close()
-}
-})
+		config.DB = previousDB
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
 
-	if err:= db.AutoMigrate(
- &models.User{}, &models.StudentClass{}, &models.StudentYear{}, &models.StudentGroup{},
- &models.StudentShift{}, &models.ExamType{}, &models.Subject{}, &models.AssignSubject{},
- &models.Teacher{}, &models.TeacherAssignment{}, &models.Student{}, &models.StudentCredential{}, &models.Attendance{},
- &models.StudentFee{}, &models.ClassRoutine{}, &models.Mark{},
-); err!= nil {
- t.Fatal(err)
-}
-	passwordHash, err:= utils.HashPassword("test-password-123")
-	if err!= nil {
- t.Fatal(err)
-}
-	for _, user:= range []models.User{
- {Name: "Test Admin", Email: "admin@example.test", Password: passwordHash, Role: "admin"},
- {Name: "Test Teacher", Email: "teacher@example.test", Password: passwordHash, Role: "teacher"},
-} {
- if err:= db.Create(&user).Error; err!= nil {
- t.Fatal(err)
-}
-}
+	if err := db.AutoMigrate(
+		&models.User{}, &models.StudentClass{}, &models.StudentYear{}, &models.StudentGroup{},
+		&models.StudentShift{}, &models.ExamType{}, &models.Subject{}, &models.AssignSubject{},
+		&models.Teacher{}, &models.TeacherAssignment{}, &models.Student{}, &models.StudentCredential{}, &models.Attendance{},
+		&models.StudentFee{}, &models.ClassRoutine{}, &models.Mark{},
+	); err != nil {
+		t.Fatal(err)
+	}
+	passwordHash, err := utils.HashPassword("test-password-123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, user := range []models.User{
+		{Name: "Test Admin", Email: "admin@example.test", Password: passwordHash, Role: "admin"},
+		{Name: "Test Teacher", Email: "teacher@example.test", Password: passwordHash, Role: "teacher"},
+	} {
+		if err := db.Create(&user).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 
-	class:= models.StudentClass{Name: "Test class"}
-	year:= models.StudentYear{Name: "2026"}
-	shift:= models.StudentShift{Name: "Morning"}
-	subject:= models.Subject{Name: "Math"}
-	exam:= models.ExamType{Name: "Final"}
-	for _, value:= range []interface{}{&class, &year, &shift, &subject, &exam} {
- if err:= db.Create(value).Error; err!= nil {
- t.Fatal(err)
-}
-}
-	student:= models.Student{
- Name: "Test Student", StudentID: "STU-100", ClassID: class.ID, YearID: year.ID, ShiftID: shift.ID, Status: "active",
-}
-	if err:= db.Create(&student).Error; err!= nil {
- t.Fatal(err)
-}
-	otherStudent:= models.Student{
- Name: "Other Student", StudentID: "STU-200", ClassID: class.ID, YearID: year.ID, ShiftID: shift.ID, Status: "active",
-}
-	if err:= db.Create(&otherStudent).Error; err!= nil {
- t.Fatal(err)
-}
-	studentPassword, err:= utils.HashPassword("student-password-123")
-	if err!= nil {
- t.Fatal(err)
-}
-	if err:= db.Create(&models.StudentCredential{StudentID: student.ID, Password: studentPassword}).Error; err!= nil {
- t.Fatal(err)
-}
-	marks:= []models.Mark{
- {StudentID: student.ID, SubjectID: subject.ID, ExamTypeID: exam.ID, YearID: year.ID, Marks: 88},
- {StudentID: otherStudent.ID, SubjectID: subject.ID, ExamTypeID: exam.ID, YearID: year.ID, Marks: 41},
-}
-	if err:= db.Create(&marks).Error; err!= nil {
- t.Fatal(err)
-}
+	class := models.StudentClass{Name: "Test class"}
+	year := models.StudentYear{Name: "2026"}
+	shift := models.StudentShift{Name: "Morning"}
+	subject := models.Subject{Name: "Math"}
+	exam := models.ExamType{Name: "Final"}
+	for _, value := range []interface{}{&class, &year, &shift, &subject, &exam} {
+		if err := db.Create(value).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	student := models.Student{
+		Name: "Test Student", StudentID: "STU-100", ClassID: class.ID, YearID: year.ID, ShiftID: shift.ID, Status: "active",
+	}
+	if err := db.Create(&student).Error; err != nil {
+		t.Fatal(err)
+	}
+	otherStudent := models.Student{
+		Name: "Other Student", StudentID: "STU-200", ClassID: class.ID, YearID: year.ID, ShiftID: shift.ID, Status: "active",
+	}
+	if err := db.Create(&otherStudent).Error; err != nil {
+		t.Fatal(err)
+	}
+	studentPassword, err := utils.HashPassword("student-password-123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&models.StudentCredential{StudentID: student.ID, Password: studentPassword}).Error; err != nil {
+		t.Fatal(err)
+	}
+	marks := []models.Mark{
+		{StudentID: student.ID, SubjectID: subject.ID, ExamTypeID: exam.ID, YearID: year.ID, Marks: 88},
+		{StudentID: otherStudent.ID, SubjectID: subject.ID, ExamTypeID: exam.ID, YearID: year.ID, Marks: 41},
+	}
+	if err := db.Create(&marks).Error; err != nil {
+		t.Fatal(err)
+	}
 
-	router:= gin.New()
+	router := gin.New()
 	SetupRoutes(router)
 
-	unauthenticated:= httptest.NewRecorder()
+	unauthenticated := httptest.NewRecorder()
 	router.ServeHTTP(unauthenticated, httptest.NewRequest(http.MethodGet, "/api/fees", nil))
-	if unauthenticated.Code!= http.StatusUnauthorized {
- t.Fatalf("unauthenticated GET /api/fees status = %d, want %d", unauthenticated.Code, http.StatusUnauthorized)
-}
+	if unauthenticated.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated GET /api/fees status = %d, want %d", unauthenticated.Code, http.StatusUnauthorized)
+	}
 
-	adminToken:= loginForTest(t, router, "admin@example.test")
-	createStudentRequest:= httptest.NewRequest(http.MethodPost, "/api/students", bytes.NewBufferString(
- `{"name":"New Student","student_id":"STU-300","class_id":1,"year_id":1,"shift_id":1,"password":"temporary-password-123"}`,
-))
+	adminToken := loginForTest(t, router, "admin@example.test")
+	createStudentRequest := httptest.NewRequest(http.MethodPost, "/api/students", bytes.NewBufferString(
+		`{"name":"New Student","student_id":"STU-300","class_id":1,"year_id":1,"shift_id":1,"password":"temporary-password-123"}`,
+	))
 	createStudentRequest.Header.Set("Content-Type", "application/json")
 	createStudentRequest.Header.Set("Authorization", "Bearer "+adminToken)
-	createStudentResponse:= httptest.NewRecorder()
+	createStudentResponse := httptest.NewRecorder()
 	router.ServeHTTP(createStudentResponse, createStudentRequest)
-	if createStudentResponse.Code!= http.StatusCreated {
- t.Fatalf("admin POST /api/students status = %d, want %d: %s", createStudentResponse.Code, http.StatusCreated, createStudentResponse.Body.String())
-}
+	if createStudentResponse.Code != http.StatusCreated {
+		t.Fatalf("admin POST /api/students status = %d, want %d: %s", createStudentResponse.Code, http.StatusCreated, createStudentResponse.Body.String())
+	}
 	if bytes.Contains(createStudentResponse.Body.Bytes(), []byte("temporary-password-123")) ||
- bytes.Contains(createStudentResponse.Body.Bytes(), []byte("$2")) {
- t.Fatal("student create response exposed the password or its hash")
-}
-	if token:= loginStudentForTest(t, router, "STU-300", "temporary-password-123"); token == "" {
- t.Fatal("newly created student could not log in")
-}
+		bytes.Contains(createStudentResponse.Body.Bytes(), []byte("$2")) {
+		t.Fatal("student create response exposed the password or its hash")
+	}
+	if token := loginStudentForTest(t, router, "STU-300", "temporary-password-123"); token == "" {
+		t.Fatal("newly created student could not log in")
+	}
 
-	adminRequest:= httptest.NewRequest(http.MethodGet, "/api/fees", nil)
+	adminRequest := httptest.NewRequest(http.MethodGet, "/api/fees", nil)
 	adminRequest.Header.Set("Authorization", "Bearer "+adminToken)
-	adminResponse:= httptest.NewRecorder()
+	adminResponse := httptest.NewRecorder()
 	router.ServeHTTP(adminResponse, adminRequest)
-	if adminResponse.Code!= http.StatusOK {
- t.Fatalf("admin GET /api/fees status = %d, want %d: %s", adminResponse.Code, http.StatusOK, adminResponse.Body.String())
-}
+	if adminResponse.Code != http.StatusOK {
+		t.Fatalf("admin GET /api/fees status = %d, want %d: %s", adminResponse.Code, http.StatusOK, adminResponse.Body.String())
+	}
 
-	teacherToken:= loginForTest(t, router, "teacher@example.test")
-	teacherRequest:= httptest.NewRequest(http.MethodPost, "/api/fees", bytes.NewBufferString(`{"student_id":1,"title":"Tuition","period":"2026-01","amount":1000}`))
+	teacherToken := loginForTest(t, router, "teacher@example.test")
+	teacherRequest := httptest.NewRequest(http.MethodPost, "/api/fees", bytes.NewBufferString(`{"student_id":1,"title":"Tuition","period":"2026-01","amount":1000}`))
 	teacherRequest.Header.Set("Content-Type", "application/json")
 	teacherRequest.Header.Set("Authorization", "Bearer "+teacherToken)
-	teacherResponse:= httptest.NewRecorder()
+	teacherResponse := httptest.NewRecorder()
 	router.ServeHTTP(teacherResponse, teacherRequest)
-	if teacherResponse.Code!= http.StatusForbidden {
- t.Fatalf("teacher POST /api/fees status = %d, want %d", teacherResponse.Code, http.StatusForbidden)
-}
+	if teacherResponse.Code != http.StatusForbidden {
+		t.Fatalf("teacher POST /api/fees status = %d, want %d", teacherResponse.Code, http.StatusForbidden)
+	}
 
-	studentToken:= loginStudentForTest(t, router, "STU-100", "student-password-123")
-	studentProfileRequest:= httptest.NewRequest(http.MethodGet, "/api/student/me", nil)
+	studentToken := loginStudentForTest(t, router, "STU-100", "student-password-123")
+	studentProfileRequest := httptest.NewRequest(http.MethodGet, "/api/student/me", nil)
 	studentProfileRequest.Header.Set("Authorization", "Bearer "+studentToken)
-	studentProfileResponse:= httptest.NewRecorder()
+	studentProfileResponse := httptest.NewRecorder()
 	router.ServeHTTP(studentProfileResponse, studentProfileRequest)
-	if studentProfileResponse.Code!= http.StatusOK {
- t.Fatalf("student GET /api/student/me status = %d, want %d: %s", studentProfileResponse.Code, http.StatusOK, studentProfileResponse.Body.String())
-}
+	if studentProfileResponse.Code != http.StatusOK {
+		t.Fatalf("student GET /api/student/me status = %d, want %d: %s", studentProfileResponse.Code, http.StatusOK, studentProfileResponse.Body.String())
+	}
 	var profile models.Student
-	if err:= json.Unmarshal(studentProfileResponse.Body.Bytes(), &profile); err!= nil {
- t.Fatal(err)
-}
-	if profile.ID!= student.ID {
- t.Fatalf("student profile id = %d, want %d", profile.ID, student.ID)
-}
+	if err := json.Unmarshal(studentProfileResponse.Body.Bytes(), &profile); err != nil {
+		t.Fatal(err)
+	}
+	if profile.ID != student.ID {
+		t.Fatalf("student profile id = %d, want %d", profile.ID, student.ID)
+	}
 
-	studentMarksRequest:= httptest.NewRequest(http.MethodGet, "/api/student/marks", nil)
+	studentMarksRequest := httptest.NewRequest(http.MethodGet, "/api/student/marks", nil)
 	studentMarksRequest.Header.Set("Authorization", "Bearer "+studentToken)
-	studentMarksResponse:= httptest.NewRecorder()
+	studentMarksResponse := httptest.NewRecorder()
 	router.ServeHTTP(studentMarksResponse, studentMarksRequest)
-	if studentMarksResponse.Code!= http.StatusOK {
- t.Fatalf("student GET /api/student/marks status = %d, want %d: %s", studentMarksResponse.Code, http.StatusOK, studentMarksResponse.Body.String())
-}
+	if studentMarksResponse.Code != http.StatusOK {
+		t.Fatalf("student GET /api/student/marks status = %d, want %d: %s", studentMarksResponse.Code, http.StatusOK, studentMarksResponse.Body.String())
+	}
 	var visibleMarks []models.Mark
-	if err:= json.Unmarshal(studentMarksResponse.Body.Bytes(), &visibleMarks); err!= nil {
- t.Fatal(err)
-}
-	if len(visibleMarks)!= 1 || visibleMarks[0].StudentID!= student.ID {
- t.Fatalf("student marks = %#v, want only marks for student %d", visibleMarks, student.ID)
-}
+	if err := json.Unmarshal(studentMarksResponse.Body.Bytes(), &visibleMarks); err != nil {
+		t.Fatal(err)
+	}
+	if len(visibleMarks) != 1 || visibleMarks[0].StudentID != student.ID {
+		t.Fatalf("student marks = %#v, want only marks for student %d", visibleMarks, student.ID)
+	}
 
-	studentListRequest:= httptest.NewRequest(http.MethodGet, "/api/students", nil)
+	studentListRequest := httptest.NewRequest(http.MethodGet, "/api/students", nil)
 	studentListRequest.Header.Set("Authorization", "Bearer "+studentToken)
-	studentListResponse:= httptest.NewRecorder()
+	studentListResponse := httptest.NewRecorder()
 	router.ServeHTTP(studentListResponse, studentListRequest)
-	if studentListResponse.Code!= http.StatusForbidden {
- t.Fatalf("student GET /api/students status = %d, want %d", studentListResponse.Code, http.StatusForbidden)
-}
+	if studentListResponse.Code != http.StatusForbidden {
+		t.Fatalf("student GET /api/students status = %d, want %d", studentListResponse.Code, http.StatusForbidden)
+	}
 }
 
 func loginForTest(t *testing.T, router http.Handler, email string) string {
 	t.Helper()
-	body, _:= json.Marshal(map[string]string{"email": email, "password": "test-password-123"})
-	request:= httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewReader(body))
+	body, _ := json.Marshal(map[string]string{"email": email, "password": "test-password-123"})
+	request := httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	response:= httptest.NewRecorder()
+	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
-	if response.Code!= http.StatusOK {
- t.Fatalf("login status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
-}
+	if response.Code != http.StatusOK {
+		t.Fatalf("login status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
+	}
 
 	var result struct {
- Token string `json:"token"`
-}
-	if err:= json.Unmarshal(response.Body.Bytes(), &result); err!= nil {
- t.Fatal(err)
-}
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
 	if result.Token == "" {
- t.Fatal("login response did not contain a token")
-}
+		t.Fatal("login response did not contain a token")
+	}
 	return result.Token
 }
 
 func loginStudentForTest(t *testing.T, router http.Handler, studentID, password string) string {
 	t.Helper()
-	body, _:= json.Marshal(map[string]string{"identifier": studentID, "password": password})
-	request:= httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewReader(body))
+	body, _ := json.Marshal(map[string]string{"identifier": studentID, "password": password})
+	request := httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
-	response:= httptest.NewRecorder()
+	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
-	if response.Code!= http.StatusOK {
- t.Fatalf("student login status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
-}
+	if response.Code != http.StatusOK {
+		t.Fatalf("student login status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
+	}
 	var result struct {
- Token string `json:"token"`
- User struct {
- Role string `json:"role"`
-} `json:"user"`
-}
-	if err:= json.Unmarshal(response.Body.Bytes(), &result); err!= nil {
- t.Fatal(err)
-}
-	if result.Token == "" || result.User.Role!= "student" {
- t.Fatalf("student login response user = %#v, token empty: %t", result.User, result.Token == "")
-}
+		Token string `json:"token"`
+		User  struct {
+			Role string `json:"role"`
+		} `json:"user"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Token == "" || result.User.Role != "student" {
+		t.Fatalf("student login response user = %#v, token empty: %t", result.User, result.Token == "")
+	}
 	return result.Token
 }

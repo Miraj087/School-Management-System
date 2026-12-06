@@ -6,15 +6,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RequireRole(roles...string) gin.HandlerFunc {
+func RequireRole(roles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
- role:= c.GetString("role")
- for _, r:= range roles {
- if r == role {
- c.Next()
- return
-}
-}
- c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "এই কাজের অনুমতি নেই"})
-}
+		role := c.GetString("role")
+		for _, r := range roles {
+			if r == role {
+				c.Next()
+				return
+			}
+		}
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "   "})
+	}
 }

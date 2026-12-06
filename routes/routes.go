@@ -16,19 +16,19 @@ func crud[T any](read, write *gin.RouterGroup, path string) {
 }
 
 func SetupRoutes(r *gin.Engine) {
-	api:= r.Group("/api")
+	api := r.Group("/api")
 
 	api.GET("/health", func(c *gin.Context) {
- c.JSON(200, gin.H{"message": "Server চলছে"})
-})
+		c.JSON(200, gin.H{"message": "Server is running"})
+	})
 	api.POST("/auth/login", controllers.Login)
 
-	auth:= api.Group("")
+	auth := api.Group("")
 	auth.Use(middleware.AuthRequired())
 	auth.GET("/profile", controllers.Profile)
 	auth.PUT("/auth/change-password", controllers.ChangePassword)
 
-	student:= auth.Group("")
+	student := auth.Group("")
 	student.Use(middleware.RequireRole("student"))
 	student.GET("/student/me", controllers.StudentProfile)
 	student.GET("/student/marks", controllers.StudentMarks)
@@ -36,10 +36,10 @@ func SetupRoutes(r *gin.Engine) {
 	student.GET("/student/fees", controllers.StudentFees)
 	student.GET("/student/routines", controllers.StudentRoutines)
 
-	staff:= auth.Group("")
+	staff := auth.Group("")
 	staff.Use(middleware.RequireRole("admin", "teacher", "accountant"))
 
-	admin:= auth.Group("")
+	admin := auth.Group("")
 	admin.Use(middleware.RequireRole("admin"))
 	admin.GET("/users", controllers.ListUsers)
 	admin.POST("/users", controllers.CreateUser)
@@ -54,7 +54,7 @@ func SetupRoutes(r *gin.Engine) {
 	admin.POST("/teacher-assignments", controllers.CreateTeacherAssignment)
 	admin.DELETE("/teacher-assignments/:id", controllers.DeleteTeacherAssignment)
 
-	accountant:= auth.Group("")
+	accountant := auth.Group("")
 	accountant.Use(middleware.RequireRole("admin", "accountant"))
 	accountant.GET("/fees", controllers.ListFees)
 	accountant.POST("/fees", controllers.CreateFee)
@@ -66,7 +66,7 @@ func SetupRoutes(r *gin.Engine) {
 	admin.PUT("/routines/:id", controllers.UpdateRoutine)
 	admin.DELETE("/routines/:id", controllers.DeleteRoutine)
 
-	teacher:= auth.Group("")
+	teacher := auth.Group("")
 	teacher.Use(middleware.RequireRole("admin", "teacher"))
 
 	staff.GET("/attendance", controllers.ListAttendance)

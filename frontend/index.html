@@ -6,7 +6,7 @@
  <meta name="theme-color" content="#142d4e">
  <title>School Management</title>
  <link rel="stylesheet" href="/assets/styles.css">
- <script src="/assets/app.jsandv=2" defer></script>
+ <script src="/assets/app.js?v=2" defer></script>
 </head>
 <body>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -14,12 +14,12 @@
  <section class="login-card">
  <div class="brand-mark">S</div>
  <p class="eyebrow">SCHOOL MANAGEMENT</p>
- <h1>স্বাগতম</h1>
- <p class="muted">আপনার account দিয়ে sign in করুন</p>
+ <h1>Welcome</h1>
+ <p class="muted">Sign in with your account</p>
  <form id="login-form" class="stack">
- <label>Email অথবা Student ID<input name="identifier" autocomplete="username" required></label>
+ <label>Email or Student ID<input name="identifier" autocomplete="username" required></label>
  <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
- <button class="primary" type="submit">লগইন</button>
+ <button class="primary" type="submit">Login</button>
  </form>
  </section>
  </main>
@@ -29,14 +29,14 @@
  <a class="brand" href="/" aria-label="Dashboard"><span class="brand-mark small">S</span><span>School<span class="brand-light">Desk</span></span></a>
  <div class="account">
  <span id="account-label" class="account-label"></span>
- <button id="logout-button" class="quiet-button" type="button">লগআউট</button>
+ <button id="logout-button" class="quiet-button" type="button">Logout</button>
  </div>
  </header>
  <div class="workspace">
  <aside class="sidebar">
  <p class="side-label">MENU</p>
- <nav id="navigation" aria-label="প্রধান মেনু"></nav>
- <div class="sidebar-note">স্কুলের দৈনন্দিন ব্যবস্থাপনা</div>
+ <nav id="navigation" aria-label="Main menu"></nav>
+ <div class="sidebar-note">Daily school management</div>
  </aside>
  <main class="main-content">
  <div id="content"></div>
