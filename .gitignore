@@ -1,0 +1,5 @@
+.env
+school.db
+school.db-shm
+school.db-wal
+backups/

@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="bn">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>School Management System — Project Presentation</title>
+ <style>
+:root {
+ --navy: #142d4e;
+ --blue: #235a8d;
+ --teal: #168b83;
+ --ink: #1d2b3a;
+ --muted: #627386;
+ --pale: #eef4f8;
+ --line: #d7e2eb;
+ --gold: #f0b74b;
+ --white: #fff;
+}
+ * { box-sizing: border-box;}
+ html, body { margin: 0; padding: 0;}
+ body {
+ background: #e8edf2;
+ color: var(--ink);
+ font-family: "Nirmala UI", "Nirmala", "TonnyBanglaMJ", Arial, sans-serif;
+ font-size: 19px;
+ line-height: 1.48;
+}
+.slide {
+ position: relative;
+ width: 13.333in;
+ height: 7.5in;
+ margin: 22px auto;
+ padding: 0.58in 0.76in 0.62in;
+ overflow: hidden;
+ background: var(--white);
+ box-shadow: 0 12px 36px rgba(20, 45, 78,.14);
+ page-break-after: always;
+ break-after: page;
+}
+.slide:last-child { page-break-after: auto; break-after: auto;}
+.slide::before {
+ position: absolute;
+ top: 0;
+ left: 0;
+ width: 100%;
+ height: 9px;
+ background: linear-gradient(90deg, var(--teal), var(--blue), var(--gold));
+ content: "";
+}
+.kicker {
+ margin: 0 0 8px;
+ color: var(--teal);
+ font-size: 14px;
+ font-weight: 800;
+ letter-spacing: 1.3px;
+ text-transform: uppercase;
+}
+ h1, h2, h3, p { margin-top: 0;}
+ h1 { margin-bottom: 12px; color: var(--navy); font-size: 42px; line-height: 1.2;}
+ h2 { margin-bottom: 20px; color: var(--navy); font-size: 32px; line-height: 1.25;}
+ h3 { margin-bottom: 8px; color: var(--blue); font-size: 21px;}
+ p { margin-bottom: 10px;}
+ ul { margin: 7px 0 0; padding-left: 23px;}
+ li { margin: 4px 0;}
+.small { color: var(--muted); font-size: 15px;}
+.footer {
+ position: absolute;
+ right:.76in;
+ bottom:.28in;
+ left:.76in;
+ display: flex;
+ justify-content: space-between;
+ border-top: 1px solid var(--line);
+ padding-top: 7px;
+ color: var(--muted);
+ font-size: 12px;
+}
+.content { position: relative; z-index: 1;}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px;}
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;}
+.card {
+ height: 100%;
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ padding: 16px 18px;
+ background: #fbfdff;
+}
+.card p:last-child,.card ul:last-child { margin-bottom: 0;}
+.pill {
+ display: inline-block;
+ margin: 3px 4px 3px 0;
+ border-radius: 999px;
+ padding: 5px 11px;
+ background: var(--pale);
+ color: var(--navy);
+ font-size: 14px;
+ font-weight: 700;
+}
+.highlight { color: var(--teal); font-weight: 800;}
+.cover {
+ display: flex;
+ align-items: center;
+ background:
+ radial-gradient(circle at 82% 24%, rgba(240,183,75,.22), transparent 25%),
+ linear-gradient(125deg, #102641 0%, #173d65 62%, #176f78 100%);
+ color: var(--white);
+}
+.cover::before { height: 12px; background: var(--gold);}
+.cover h1 { max-width: 760px; margin-bottom: 18px; color: var(--white); font-size: 50px;}
+.cover.subtitle { max-width: 730px; color: #dcebf4; font-size: 23px;}
+.cover.kicker { color: #f6ca75;}
+.cover.tag-row { margin-top: 28px;}
+.cover.pill { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: var(--white);}
+.cover.footer { border-color: rgba(255,255,255,.22); color: #dcebf4;}
+.cover-mark {
+ position: absolute;
+ right:.8in;
+ top: 1.2in;
+ display: grid;
+ width: 2.2in;
+ height: 2.2in;
+ place-items: center;
+ border: 2px solid rgba(255,255,255,.28);
+ border-radius: 28px;
+ color: rgba(255,255,255,.92);
+ font-size: 92px;
+ font-weight: 800;
+ transform: rotate(7deg);
+}
+.flow {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ margin: 24px 0 14px;
+}
+.flow-box {
+ flex: 1;
+ min-height: 78px;
+ display: grid;
+ place-items: center;
+ border: 1px solid var(--line);
+ border-radius: 10px;
+ padding: 9px;
+ background: var(--pale);
+ color: var(--navy);
+ text-align: center;
+ font-weight: 800;
+}
+.arrow { color: var(--teal); font-size: 25px; font-weight: 800;}
+.tree {
+ border-radius: 12px;
+ padding: 20px 24px;
+ background: #102641;
+ color: #e8f4fa;
+ font-family: Consolas, "Courier New", monospace;
+ font-size: 16px;
+ line-height: 1.65;
+ white-space: pre-wrap;
+}
+.callout {
+ border-left: 5px solid var(--teal);
+ border-radius: 5px;
+ padding: 12px 16px;
+ background: #eef8f6;
+}
+.speaker {
+ border-top: 4px solid var(--blue);
+ padding-top: 13px;
+}
+.speaker.second { border-color: var(--teal);}
+.step {
+ display: flex;
+ gap: 12px;
+ align-items: flex-start;
+ margin: 10px 0;
+}
+.number {
+ flex: 0 0 30px;
+ display: grid;
+ width: 30px;
+ height: 30px;
+ place-items: center;
+ border-radius: 50%;
+ background: var(--teal);
+ color: white;
+ font-size: 15px;
+ font-weight: 800;
+}
+ @page { size: 13.333in 7.5in; margin: 0;}
+ @media print {
+ html, body { width: 13.333in; background: white;}
+.slide { margin: 0; box-shadow: none;}
+ * { -webkit-print-color-adjust: exact; print-color-adjust: exact;}
+}
+ </style>
+</head>
+<body>
+ <section class="slide cover">
+ <div class="content">
+ <p class="kicker">PROJECT PRESENTATION</p>
+ <h1>School Management System</h1>
+ <p class="subtitle">স্কুলের শিক্ষার্থী, শিক্ষক ও দৈনন্দিন একাডেমিক কাজ পরিচালনার পাশাপাশি শিক্ষার্থীদের self-service login-সহ একটি ওয়েবভিত্তিক ব্যবস্থা</p>
+ <div class="tag-row">
+ <span class="pill">উপস্থাপক ১: __________________</span>
+ <span class="pill">উপস্থাপক ২: __________________</span>
+ </div>
+ </div>
+ <div class="cover-mark" aria-hidden="true">S</div>
+ <div class="footer"><span>School Management System</span><span>১ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">01 · PROJECT OVERVIEW</p>
+ <h2>প্রজেক্টটি কী সমস্যার সমাধান করেand</h2>
+ <div class="grid-2">
+ <article class="card">
+ <h3>মূল উদ্দেশ্য</h3>
+ <p>স্কুলের গুরুত্বপূর্ণ তথ্য ও কাজকে একটি জায়গা থেকে পরিচালনা করা—যাতে তথ্য খোঁজা, আপডেট করা এবং নিয়মিত কাজের হিসাব রাখা সহজ হয়।</p>
+ <p class="small">এটি একটি শিক্ষামূলক project; production deployment-এর আগে প্রতিষ্ঠানের বাস্তব চাহিদা অনুযায়ী যাচাই ও configuration করা উচিত।</p>
+ </article>
+ <article class="card">
+ <h3>প্রধান মডিউল</h3>
+ <span class="pill">Student</span><span class="pill">Teacher</span><span class="pill">Attendance</span>
+ <span class="pill">Marks & Marksheet</span><span class="pill">Fees</span><span class="pill">Class Routine</span>
+ <span class="pill">Class / Subject Setup</span>
+ </article>
+ </div>
+ <div class="callout" style="margin-top:18px">
+ <strong>ব্যবহারকারীর role:</strong> <span class="pill">Admin</span><span class="pill">Teacher</span><span class="pill">Accountant</span><span class="pill">Student</span>
+ </div>
+ </div>
+ <div class="footer"><span>Project purpose and scope</span><span>২ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">02 · SYSTEM ARCHITECTURE</p>
+ <h2>একটি request কীভাবে কাজ করেand</h2>
+ <p>Frontend একই Go server থেকে serve হয়। JavaScript API request পাঠায়; backend request process করে database-এর সঙ্গে কাজ করে।</p>
+ <div class="flow">
+ <div class="flow-box">Browser UI<br><span class="small">HTML / CSS / JS</span></div><span class="arrow">→</span>
+ <div class="flow-box">Gin Router<br><span class="small">API path</span></div><span class="arrow">→</span>
+ <div class="flow-box">Middleware<br><span class="small">JWT / Role</span></div><span class="arrow">→</span>
+ <div class="flow-box">Controller<br><span class="small">Validation / Logic</span></div><span class="arrow">→</span>
+ <div class="flow-box">GORM + SQLite<br><span class="small">Save / Read</span></div>
+ </div>
+ <div class="callout"><strong>Response flow:</strong> Database → Controller → JSON response → Browser UI</div>
+ <p class="small" style="margin-top:15px">উদাহরণ: login-এর পরে token সংরক্ষিত হয়; protected API request-এ token পাঠানো হয় এবং middleware সেটি যাচাই করে।</p>
+ </div>
+ <div class="footer"><span>High-level data flow</span><span>৩ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">03 · PROJECT STRUCTURE</p>
+ <h2>Folder-গুলোর দায়িত্ব</h2>
+ <div class="grid-2">
+ <div class="tree">backend/
+├── main.go
+├── config/ database connection
+├── models/ database structures
+├── routes/ API path registration
+├── middleware/ authentication / roles
+├── controllers/ API handlers and logic
+├── utils/ JWT, password, grading
+└── frontend/ embedded web interface</div>
+ <article class="card">
+ <h3>সহায়ক ফাইল</h3>
+ <ul>
+ <li><code>go.mod</code> — Go module ও dependency</li>
+ <li><code>.env.example</code> — প্রয়োজনীয় configuration-এর নমুনা</li>
+ <li><code>README.md</code> — চালানো, backup ও API notes</li>
+ <li><code>*_test.go</code> — automated tests</li>
+ </ul>
+ <p class="small" style="margin-top:14px">সংবেদনশীল `.env` ও database file public repository-তে রাখা উচিত নয়।</p>
+ </article>
+ </div>
+ </div>
+ <div class="footer"><span>Backend and frontend folder map</span><span>৪ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">04 · DATA MODEL</p>
+ <h2>Database-এ কী ধরনের তথ্য রাখা হয়and</h2>
+ <div class="grid-3">
+ <article class="card"><h3>Account ও people</h3><p><strong>User</strong> staff login, role ও password hash রাখে। <strong>StudentCredential</strong> শিক্ষার্থীর hashed login password রাখে; Student ও Teacher নিজ নিজ profile রাখে।</p></article>
+ <article class="card"><h3>Academic setup</h3><p><strong>Class, Year, Group, Shift, Subject, ExamType</strong> হলো একাডেমিক তথ্যের ভিত্তি।</p></article>
+ <article class="card"><h3>দৈনন্দিন record</h3><p><strong>Attendance, Mark, StudentFee, ClassRoutine</strong> শিক্ষার্থীর কার্যক্রম ও স্কুলের কাজ track করে।</p></article>
+ </div>
+ <div class="callout" style="margin-top:18px">
+ <strong>সম্পর্কের উদাহরণ:</strong> Student-এর সঙ্গে Class/Year/Group/Shift যুক্ত। Mark-এর সঙ্গে Student, Subject, ExamType ও Year যুক্ত। TeacherAssignment শিক্ষককে class ও subject-এর সঙ্গে যুক্ত করে।
+ </div>
+ <p class="small" style="margin-top:13px">GORM model-এ field ও relationship সংজ্ঞায়িত; startup-এ AutoMigrate table তৈরি/হালনাগাদ করে।</p>
+ </div>
+ <div class="footer"><span>Models and relationships</span><span>৫ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">05 · STARTUP & SECURITY</p>
+ <h2>Server শুরু ও access control</h2>
+ <div class="grid-2">
+ <article class="card">
+ <h3>Server startup sequence</h3>
+ <div class="step"><span class="number">1</span><span>`.env` থেকে configuration load</span></div>
+ <div class="step"><span class="number">2</span><span>JWT secret যাচাই ও SQLite-এ connection</span></div>
+ <div class="step"><span class="number">3</span><span>GORM AutoMigrate ও প্রথম admin তৈরি</span></div>
+ <div class="step"><span class="number">4</span><span>Routes register করে Gin server চালু</span></div>
+ </article>
+ <article class="card">
+ <h3>Login-এর পর</h3>
+ <ul>
+ <li>Password database-এ সরাসরি নয়—bcrypt hash হিসেবে রাখা হয়।</li>
+ <li>সফল login-এ JWT token তৈরি হয়; token-এর মেয়াদ ২৪ ঘণ্টা।</li>
+ <li>Middleware token থেকে user ও role যাচাই করে।</li>
+ <li>Admin, Teacher, Accountant ও Student-এর permission আলাদা।</li>
+ <li>Student role কেবল নিজের profile, marks, attendance, fees ও routine দেখতে পারে।</li>
+ </ul>
+ </article>
+ </div>
+ <p class="small" style="margin-top:14px">Server চালু হতে `JWT_SECRET` কমপক্ষে ৩২ byte হতে হবে; প্রথম admin-এর জন্য initial email ও password লাগে।</p>
+ </div>
+ <div class="footer"><span>Startup, authentication and authorization</span><span>৬ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">06 · MASTER DATA</p>
+ <h2>Setup, Student ও Teacher API</h2>
+ <div class="grid-3">
+ <article class="card">
+ <h3>Setup</h3>
+ <p>Class, year, group, shift, subject ও exam type তৈরি করা হয়। Class-এর সঙ্গে subject এবং teacher-এর assignment-ও রাখা যায়।</p>
+ <p class="small">Setup data read: authenticated users; create/update/delete: admin.</p>
+ </article>
+ <article class="card">
+ <h3>Student</h3>
+ <p>Student profile, class/year/shift, roll ও contact information রাখা হয়। Admin student যোগ/edit করার সময় Student ID ও password দিয়ে login account তৈরি বা password reset করতে পারে।</p>
+ <p class="small">Student Student ID/password দিয়ে login করে নিজের profile, marks, attendance, fees ও class routine দেখে এবং নিজের password বদলাতে পারে। অন্য student-এর record-এ access নেই।</p>
+ </article>
+ <article class="card">
+ <h3>Teacher</h3>
+ <p>Teacher profile-এর সঙ্গে login User যুক্ত থাকে। Admin teacher ও assignment পরিচালনা করে; teacher নিজের profile দেখতে পারে।</p>
+ <p class="small">Teacher-এর class/subject assignment marks ও attendance permission-এও কাজে লাগে।</p>
+ </article>
+ </div>
+ <div class="callout" style="margin-top:17px">Handler-এর সাধারণ pattern: request নেওয়া → input validate → permission যাচাই → database কাজ → JSON response।</div>
+ </div>
+ <div class="footer"><span>Setup and user records</span><span>৭ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">07 · ACADEMIC OPERATIONS</p>
+ <h2>Attendance, Marks ও Marksheet</h2>
+ <div class="grid-2">
+ <article class="card">
+ <h3>Attendance</h3>
+ <ul>
+ <li>Date ও class অনুযায়ী একাধিক student-এর attendance entry করা যায়।</li>
+ <li>Status: present, absent, late অথবা leave.</li>
+ <li>আগে entry থাকলে একই student/date record update হয়।</li>
+ <li>Teacher কেবল assignment-এ থাকা class-এর attendance দিতে পারে।</li>
+ </ul>
+ </article>
+ <article class="card">
+ <h3>Marks</h3>
+ <ul>
+ <li>Exam, year ও subject অনুযায়ী একাধিক student-এর marks entry হয়।</li>
+ <li>Marks ০–১০০-এর মধ্যে যাচাই করা হয়; আগের record update হতে পারে।</li>
+ <li>Teacher-এর class/subject assignment যাচাই করা হয়।</li>
+ <li>Marksheet-এ subject-wise marks, grade ও grade point দেখানো হয়।</li>
+ </ul>
+ </article>
+ </div>
+ <p class="small" style="margin-top:15px">Grade utility-তে ১০০ নম্বরের ভিত্তিতে A+ থেকে F এবং grade point নির্ধারিত হয়।</p>
+ </div>
+ <div class="footer"><span>Academic records and teacher permissions</span><span>৮ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">08 · SCHOOL OPERATIONS</p>
+ <h2>Fees ও Weekly Class Routine</h2>
+ <div class="grid-2">
+ <article class="card">
+ <h3>Fees</h3>
+ <ul>
+ <li>Student-এর fee title, period, total amount ও paid amount রাখা হয়।</li>
+ <li>Due amount = total amount − paid amount.</li>
+ <li>Status স্বয়ংক্রিয়ভাবে unpaid, partial বা paid হয়।</li>
+ <li>Admin ও accountant fee record পরিচালনা করতে পারে।</li>
+ </ul>
+ </article>
+ <article class="card">
+ <h3>Routine</h3>
+ <ul>
+ <li>Class, weekday, start/end time, subject ও teacher যুক্ত থাকে।</li>
+ <li>দিন এবং HH:MM সময় format যাচাই করা হয়।</li>
+ <li>একই class বা teacher-এর overlapping time conflict আটকানো হয়।</li>
+ <li>Signed-in users দেখতে পারে; admin তৈরি/পরিবর্তন/মুছতে পারে।</li>
+ </ul>
+ </article>
+ </div>
+ <div class="callout" style="margin-top:17px">এই validation-গুলো ভুল বা conflict করা record database-এ যাওয়ার আগেই আটকাতে সাহায্য করে।</div>
+ </div>
+ <div class="footer"><span>Fees and timetable logic</span><span>৯ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">09 · USER INTERFACE</p>
+ <h2>Frontend-এর সঙ্গে backend-এর যোগাযোগ</h2>
+ <div class="grid-2">
+ <article class="card">
+ <h3>Frontend files</h3>
+ <ul>
+ <li><code>index.html</code> — login ও application layout</li>
+ <li><code>styles.css</code> — visual design</li>
+ <li><code>app.js</code> — navigation, forms ও API requests</li>
+ <li><code>server.go</code> — Go binary-তে assets embed করে serve</li>
+ </ul>
+ </article>
+ <article class="card">
+ <h3>ব্যবহারের flow</h3>
+ <div class="step"><span class="number">1</span><span>Staff email/password অথবা Student ID/password দিয়ে login করে।</span></div>
+ <div class="step"><span class="number">2</span><span>Frontend token নিয়ে protected API request পাঠায়।</span></div>
+ <div class="step"><span class="number">3</span><span>Backend role ও record ownership যাচাই করে; student শুধু নিজের তথ্য পায়।</span></div>
+ <div class="step"><span class="number">4</span><span>JSON response অনুযায়ী UI dashboard, table বা message আপডেট করে।</span></div>
+ </article>
+ </div>
+ <p class="small" style="margin-top:15px">এটি vanilla JavaScript frontend; Go server থেকেই `/` এবং `/assets/...` serve হয়।</p>
+ </div>
+ <div class="footer"><span>Frontend-to-API flow</span><span>১০ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">10 · QUALITY & OPERATIONS</p>
+ <h2>Tests, Backup ও চালানোর নিয়ম</h2>
+ <div class="grid-3">
+ <article class="card"><h3>Automated tests</h3><p>`go test./...` দিয়ে সব Go package-এর test চালানো যায়। Login/authorization, student-এর own-data access, CORS, routes, frontend assets, fee/routine logic ও database backup test আছে।</p></article>
+ <article class="card"><h3>Database backup</h3><p>`go run. backup` timestamp-সহ SQLite snapshot তৈরি করে। Default folder `backups/`; `BACKUP_DIR` দিয়ে বদলানো যায়।</p></article>
+ <article class="card"><h3>Run locally</h3><p>`.env.example` দেখে `.env` configure করুন, তারপর project backend folder থেকে `go run.` চালান। Default port `8081`।</p></article>
+ </div>
+ <div class="callout" style="margin-top:18px"><strong>এই project-এর test result:</strong> `go test./...` সফলভাবে চালানো হয়েছে।</div>
+ <p class="small" style="margin-top:12px">`.env`, database ও backup ফাইল share/public করার আগে সেগুলোতে sensitive data আছে কি না যাচাই করুন।</p>
+ </div>
+ <div class="footer"><span>Verification and local operation</span><span>১১ / ১২</span></div>
+ </section>
+
+ <section class="slide">
+ <div class="content">
+ <p class="kicker">11 · PRESENTATION GUIDE</p>
+ <h2>দুজনের মধ্যে উপস্থাপনার ভাগ</h2>
+ <div class="grid-2">
+ <article class="card speaker">
+ <h3>উপস্থাপক ১ · Slides 1–7</h3>
+ <ul>
+ <li>Project-এর উদ্দেশ্য ও scope</li>
+ <li>Architecture, folders ও database models</li>
+ <li>Server startup, staff/student login, JWT ও roles</li>
+ <li>Setup, student ও teacher management</li>
+ </ul>
+ <p class="small" style="margin-top:12px"><strong>Handoff:</strong> “এখন একাডেমিক কাজ ও frontend flow দেখাবে আমার teammate।”</p>
+ </article>
+ <article class="card speaker second">
+ <h3>উপস্থাপক ২ · Slides 8–12</h3>
+ <ul>
+ <li>Attendance, marks ও marksheet</li>
+ <li>Fees এবং class routine</li>
+ <li>Frontend কীভাবে API ব্যবহার করে</li>
+ <li>Tests, backup, local run ও demo</li>
+ </ul>
+ <p class="small" style="margin-top:12px"><strong>শেষে:</strong> একটি feature-এর ছোট demo দেখিয়ে প্রশ্ন নিন।</p>
+ </article>
+ </div>
+ <div class="callout" style="margin-top:18px"><strong>Demo idea:</strong> Admin হিসেবে Student ID ও temporary password সেট করুন → ঐ Student ID দিয়ে login → নিজের marks/attendance/fees/routine দেখান → password change দেখান। Demo-তে বাস্তব student data ব্যবহার করবেন না।</div>
+ </div>
+ <div class="footer"><span>Thank you · Questionsand</span><span>১২ / ১২</span></div>
+ </section>
+</body>
+</html>
