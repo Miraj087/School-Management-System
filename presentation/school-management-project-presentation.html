@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a3a">
+  <title>School Management System — Project Presentation</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c2545;
+      --muted: #65708d;
+      --blue: #4f62df;
+      --teal: #17a999;
+      --purple: #8c62df;
+      --paper: #fff;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 10%, #dfe8ff 0, transparent 32%),
+        radial-gradient(ellipse at 88% 90%, #d7f5ef 0, transparent 32%),
+        #f2f5fc;
+    }
+
+    button { font: inherit; }
+
+    #deck {
+      display: grid;
+      min-height: 100vh;
+      grid-template-rows: 1fr auto;
+      justify-items: center;
+      gap: 18px;
+      padding: 22px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(1180px, 100%);
+      height: min(664px, calc(100vh - 105px));
+      min-height: 510px;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+      flex-direction: column;
+      padding: clamp(30px, 5vw, 66px);
+      border: 1px solid #e5eafa;
+      border-radius: 26px;
+      background: var(--paper);
+      box-shadow: 0 28px 80px #24355b20;
+    }
+
+    .slide.active { display: flex; }
+
+    .slide::after {
+      position: absolute;
+      right: -90px;
+      bottom: -155px;
+      width: 310px;
+      height: 310px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #e8edff 0, #eef2ff99 55%, transparent 70%);
+      content: "";
+      pointer-events: none;
+    }
+
+    .slide.cover {
+      justify-content: center;
+      color: #fff;
+      border: 0;
+      background:
+        radial-gradient(circle at 82% 18%, #28b7a233 0, transparent 27%),
+        radial-gradient(circle at 8% 95%, #7561e655 0, transparent 34%),
+        linear-gradient(125deg, #121a39 4%, #202c64 58%, #185f78 120%);
+    }
+
+    .cover::after {
+      right: 7%;
+      bottom: 12%;
+      width: 210px;
+      height: 210px;
+      border: 1px solid #ffffff2e;
+      background: #ffffff0a;
+      box-shadow: 0 0 0 30px #ffffff08, 0 0 0 60px #ffffff06;
+    }
+
+    .cover-mark {
+      display: grid;
+      width: 60px;
+      height: 60px;
+      place-items: center;
+      margin-bottom: 30px;
+      border: 1px solid #ffffff42;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #7d8cff, #22b7aa);
+      box-shadow: 0 14px 28px #080f2b55;
+      font-size: 30px;
+      font-weight: 850;
+    }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .cover .eyebrow { color: #82e0d4; }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      max-width: 850px;
+      margin-bottom: 14px;
+      font-size: clamp(34px, 5.2vw, 62px);
+      line-height: 1.12;
+      letter-spacing: -.035em;
+    }
+
+    h2 {
+      max-width: 950px;
+      margin-bottom: 10px;
+      color: #202b52;
+      font-size: clamp(27px, 3.6vw, 42px);
+      line-height: 1.2;
+      letter-spacing: -.025em;
+    }
+
+    h3 { margin-bottom: 8px; font-size: 17px; }
+
+    .subtitle {
+      max-width: 760px;
+      margin-bottom: 28px;
+      color: var(--muted);
+      font-size: clamp(16px, 2vw, 20px);
+      line-height: 1.65;
+    }
+
+    .cover .subtitle { color: #d7e2ff; }
+
+    .cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border: 1px solid #ffffff30;
+      border-radius: 999px;
+      color: #eef4ff;
+      background: #ffffff10;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .slide-heading { position: relative; z-index: 1; margin-bottom: 25px; }
+    .slide-body { position: relative; z-index: 1; flex: 1; }
+    .small-note { color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+    .grid-2, .grid-3, .grid-4 {
+      display: grid;
+      gap: 15px;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      min-width: 0;
+      padding: 19px;
+      border: 1px solid #e6eaf5;
+      border-radius: 17px;
+      background: linear-gradient(145deg, #fff, #fbfcff);
+      box-shadow: 0 8px 22px #26375c0a;
+    }
+
+    .card p:last-child { margin-bottom: 0; }
+    .card p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+
+    .icon {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      margin-bottom: 14px;
+      border-radius: 13px;
+      color: #465bd1;
+      background: #edf0ff;
+      font-size: 21px;
+    }
+
+    .card.teal .icon { color: #078878; background: #e2f8f3; }
+    .card.purple .icon { color: #7650c7; background: #f0eaff; }
+    .card.orange .icon { color: #b86c20; background: #fff2df; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .flow-step {
+      position: relative;
+      padding: 17px 13px;
+      border: 1px solid #e0e7f6;
+      border-radius: 15px;
+      background: #fff;
+      text-align: center;
+    }
+
+    .flow-step:not(:last-child)::after {
+      position: absolute;
+      top: 50%;
+      right: -12px;
+      z-index: 2;
+      color: #7785cd;
+      content: "›";
+      font-size: 25px;
+      font-weight: 800;
+      transform: translateY(-55%);
+    }
+
+    .flow-step b {
+      display: block;
+      margin-bottom: 7px;
+      color: #394fbf;
+      font-size: 14px;
+    }
+
+    .flow-step span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .code-flow {
+      display: grid;
+      gap: 11px;
+      margin-top: 18px;
+    }
+
+    .code-step {
+      display: grid;
+      grid-template-columns: 45px 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 16px;
+      border: 1px solid #e7eaf5;
+      border-radius: 14px;
+      background: #fff;
+    }
+
+    .code-step strong {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(145deg, #6274e8, #4a54c7);
+    }
+
+    .code-step p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .code-step b { color: var(--ink); }
+
+    .role-list { display: grid; gap: 10px; }
+
+    .role {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid #e8ebf5;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .role b { color: #32436f; }
+    .role span { color: var(--muted); font-size: 13px; text-align: right; }
+
+    .callout {
+      margin-top: 17px;
+      padding: 14px 17px;
+      border: 1px solid #d5eee9;
+      border-radius: 14px;
+      color: #235a56;
+      background: linear-gradient(100deg, #eafaf6, #f3fbff);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow: hidden;
+      border: 1px solid #e6eaf5;
+      border-radius: 14px;
+      background: #fff;
+    }
+
+    .table th, .table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #edf0f7;
+      font-size: 13px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .table th { color: #53628a; background: #f3f5ff; font-size: 12px; }
+    .table td { color: #4e5b78; line-height: 1.45; }
+    .table tr:last-child td { border-bottom: 0; }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .big-number {
+      color: transparent;
+      background: linear-gradient(110deg, #4f62df, #13a897);
+      background-clip: text;
+      font-size: clamp(62px, 10vw, 118px);
+      font-weight: 900;
+      letter-spacing: -.06em;
+      line-height: 1;
+    }
+
+    .footer-note {
+      position: absolute;
+      right: 28px;
+      bottom: 19px;
+      z-index: 1;
+      color: #8992aa;
+      font-size: 11px;
+    }
+
+    .controls {
+      display: flex;
+      width: min(1180px, 100%);
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .control-group { display: flex; align-items: center; gap: 8px; }
+
+    .controls button {
+      min-width: 42px;
+      min-height: 38px;
+      border: 1px solid #dfe5f2;
+      border-radius: 11px;
+      color: #33416e;
+      background: #fff;
+      box-shadow: 0 4px 12px #24355b0d;
+      cursor: pointer;
+    }
+
+    .controls button:hover { border-color: #bfc9ed; background: #f6f7ff; }
+    .controls button:disabled { cursor: default; opacity: .45; }
+
+    .progress-wrap { display: flex; flex: 1; align-items: center; gap: 12px; }
+    .counter { min-width: 60px; color: #56617f; font-size: 13px; font-weight: 750; text-align: center; }
+    .progress { height: 6px; flex: 1; overflow: hidden; border-radius: 99px; background: #dfe5f2; }
+    .progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue), var(--teal)); transition: width .25s ease; }
+    .keyboard-tip { color: #78839c; font-size: 12px; }
+
+    @media (max-width: 760px) {
+      #deck { padding: 12px; gap: 12px; }
+      .stage { height: calc(100vh - 88px); min-height: 560px; }
+      .slide { overflow-y: auto; padding: 28px 23px 42px; border-radius: 20px; }
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step:not(:last-child)::after { top: auto; right: 50%; bottom: -19px; content: "⌄"; transform: translateX(50%); }
+      .split { grid-template-columns: 1fr; }
+      .footer-note { position: static; margin-top: 18px; }
+      .keyboard-tip { display: none; }
+    }
+
+    @media (max-width: 480px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .stage { min-height: 600px; }
+      .controls { gap: 7px; }
+      .control-group { gap: 5px; }
+      .controls button { min-width: 37px; }
+      .counter { min-width: 48px; }
+    }
+
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      body { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      #deck { display: block; min-height: 0; padding: 0; }
+      .stage { width: 100%; height: auto; min-height: 0; }
+      .slide, .slide.active {
+        position: relative;
+        display: flex !important;
+        width: 100%;
+        height: 100vh;
+        min-height: 0;
+        break-after: page;
+        page-break-after: always;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .slide:last-child { break-after: auto; page-break-after: auto; }
+      .controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main id="deck" aria-label="School Management System project presentation">
+    <div class="stage">
+      <section class="slide cover active" aria-label="Title slide">
+        <div class="cover-mark">S</div>
+        <p class="eyebrow">Software Project Presentation</p>
+        <h1>School Management<br>System</h1>
+        <p class="subtitle">A role-based web application for managing students, teachers, attendance, marks, fees, and class routines in one place.</p>
+        <div class="cover-meta">
+          <span class="pill">Go + Gin</span>
+          <span class="pill">GORM + SQLite</span>
+          <span class="pill">HTML · CSS · JavaScript</span>
+        </div>
+        <span class="footer-note" style="color:#b9c9ee">Project overview · Architecture · Core functions</span>
+      </section>
+
+      <section class="slide" aria-label="Project at a glance">
+        <div class="slide-heading">
+          <p class="eyebrow">01 · Overview</p>
+          <h2>Manage Everyday School Operations in One Place</h2>
+          <p class="subtitle">Replace paper registers and scattered information with a central system, role-based access, and school records in one database.</p>
+        </div>
+        <div class="slide-body grid-4">
+          <article class="card"><div class="icon">🎓</div><h3>Students</h3><p>Profiles, class and year, marks, and attendance</p></article>
+          <article class="card teal"><div class="icon">🧑‍🏫</div><h3>Teachers</h3><p>Teacher profiles, class–subject assignments, and marks entry</p></article>
+          <article class="card purple"><div class="icon">📊</div><h3>School records</h3><p>Attendance, fees, results, and weekly routines</p></article>
+          <article class="card orange"><div class="icon">🔐</div><h3>Role access</h3><p>Separate permissions for Admin, Teacher, Accountant, and Student</p></article>
+        </div>
+        <span class="footer-note">School Management System</span>
+      </section>
+
+      <section class="slide" aria-label="Technology stack">
+        <div class="slide-heading">
+          <p class="eyebrow">02 · Technology</p>
+          <h2>What Does Each Technology Do?</h2>
+        </div>
+        <div class="slide-body grid-2">
+          <article class="card"><div class="icon">🐹</div><h3>Go + Gin</h3><p>Go is the application's programming language. Gin handles the HTTP server, API routes, and requests and responses.</p></article>
+          <article class="card teal"><div class="icon">🗃️</div><h3>GORM + SQLite</h3><p>GORM maps Go structs to database models. SQLite stores data in a local database file.</p></article>
+          <article class="card purple"><div class="icon">🖥️</div><h3>HTML + CSS + JavaScript</h3><p>HTML structures the pages, CSS provides the visual design, and JavaScript handles forms, menus, and API calls.</p></article>
+          <article class="card orange"><div class="icon">🎟️</div><h3>JWT + bcrypt</h3><p>JWT carries identity after authentication; bcrypt hashes passwords before they are stored in the database.</p></article>
+        </div>
+        <span class="footer-note">Technology stack</span>
+      </section>
+
+      <section class="slide" aria-label="Request flow">
+        <div class="slide-heading">
+          <p class="eyebrow">03 · Request lifecycle</p>
+          <h2>What Happens When You Click a Button?</h2>
+          <p class="subtitle">Each API request travels from the frontend through the backend to the database, and then the response returns.</p>
+        </div>
+        <div class="slide-body">
+          <div class="flow">
+            <div class="flow-step"><b>1 · Browser</b><span>The user fills out a form and clicks a button</span></div>
+            <div class="flow-step"><b>2 · Frontend</b><span><code>api()</code> sends the request and token</span></div>
+            <div class="flow-step"><b>3 · Middleware</b><span>Validates the authentication token and role</span></div>
+            <div class="flow-step"><b>4 · Controller</b><span>Runs input validation and business rules</span></div>
+            <div class="flow-step"><b>5 · Database</b><span>GORM reads or writes data in SQLite</span></div>
+          </div>
+          <div class="callout"><strong>Response path:</strong> Database → Controller → JSON response → the frontend displays a success message or error.</div>
+        </div>
+        <span class="footer-note">Request → validation → data → response</span>
+      </section>
+
+      <section class="slide" aria-label="Application startup">
+        <div class="slide-heading">
+          <p class="eyebrow">04 · Startup</p>
+          <h2>What <code>main()</code> Does Before Starting the Server</h2>
+        </div>
+        <div class="slide-body code-flow">
+          <div class="code-step"><strong>1</strong><p><b>Configuration:</b> Reads `JWT_SECRET`, `DB_PATH`, and `PORT` from `.env`; validates the secret's minimum length.</p></div>
+          <div class="code-step"><strong>2</strong><p><b>Database:</b> Connects to SQLite and uses GORM `AutoMigrate()` to synchronize model tables and columns.</p></div>
+          <div class="code-step"><strong>3</strong><p><b>Initial admin:</b> Creates an admin account from environment variables if the database has no users.</p></div>
+          <div class="code-step"><strong>4</strong><p><b>HTTP server:</b> Registers Gin middleware, API routes, and the embedded frontend; the default port is `8081`.</p></div>
+        </div>
+        <div class="callout">Utility commands: <code>go run . backup</code> creates a database backup; <code>go run . import-students</code> imports embedded student seed data.</div>
+        <span class="footer-note">Startup sequence</span>
+      </section>
+
+      <section class="slide" aria-label="Roles and middleware">
+        <div class="slide-heading">
+          <p class="eyebrow">05 · Middleware & access</p>
+          <h2>Middleware Is the API Security Gate</h2>
+        </div>
+        <div class="slide-body split">
+          <div class="role-list">
+            <div class="role"><b>Admin</b><span>All setup and management tasks</span></div>
+            <div class="role"><b>Teacher</b><span>Attendance and marks for assigned classes</span></div>
+            <div class="role"><b>Accountant</b><span>Fee records and payment status</span></div>
+            <div class="role"><b>Student</b><span>Personal profile and academic data only</span></div>
+          </div>
+          <div>
+            <article class="card"><h3><code>AuthRequired()</code></h3><p>Validates the Bearer token and places the user ID and role in the request context.</p></article>
+            <article class="card teal" style="margin-top:13px"><h3><code>RequireRole(...)</code></h3><p>Checks whether the caller's role is allowed for the route; otherwise, it stops the request.</p></article>
+            <div class="callout">Permissions are enforced by the backend even if a frontend control is bypassed.</div>
+          </div>
+        </div>
+        <span class="footer-note">middleware/auth.go · middleware/role.go</span>
+      </section>
+
+      <section class="slide" aria-label="Routes and controllers">
+        <div class="slide-heading">
+          <p class="eyebrow">06 · API design</p>
+          <h2>Routes Decide Where a Request Goes; Controllers Do the Work</h2>
+        </div>
+        <div class="slide-body">
+          <table class="table">
+            <thead><tr><th>HTTP method</th><th>Meaning</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td><code>GET</code></td><td>Read or view data</td><td><code>/api/students</code></td></tr>
+              <tr><td><code>POST</code></td><td>Create a new record</td><td><code>/api/marks/entry</code></td></tr>
+              <tr><td><code>PUT</code></td><td>Update an existing record</td><td><code>/api/teachers/:id</code></td></tr>
+              <tr><td><code>DELETE</code></td><td>Delete a record</td><td><code>/api/fees/:id</code></td></tr>
+            </tbody>
+          </table>
+          <div class="callout"><strong>Controller responsibilities:</strong> bind request → validate input → perform database operation → return JSON and an HTTP status.</div>
+        </div>
+        <span class="footer-note">routes/routes.go · controllers/</span>
+      </section>
+
+      <section class="slide" aria-label="Controllers">
+        <div class="slide-heading">
+          <p class="eyebrow">07 · Core controllers</p>
+          <h2>Each Controller Handles a Specific Area</h2>
+        </div>
+        <div class="slide-body grid-3">
+          <article class="card"><div class="icon">👤</div><h3>Auth & profile</h3><p>Authentication, password changes, and personal account profiles</p></article>
+          <article class="card teal"><div class="icon">🎓</div><h3>Student / Teacher</h3><p>Profiles, CRUD operations, and teacher assignments</p></article>
+          <article class="card purple"><div class="icon">📝</div><h3>Marks</h3><p>Marks validation, assignment checks, marksheets, and grades</p></article>
+          <article class="card orange"><div class="icon">✅</div><h3>Attendance</h3><p>Attendance records by class, date, and student</p></article>
+          <article class="card"><div class="icon">💳</div><h3>Fees</h3><p>Amounts, payments, outstanding balances, and payment status</p></article>
+          <article class="card teal"><div class="icon">🗓️</div><h3>Routine & setup</h3><p>Class routines, overlap checks, and lookup data</p></article>
+        </div>
+        <span class="footer-note">controllers/ directory</span>
+      </section>
+
+      <section class="slide" aria-label="Teacher assignment and marks">
+        <div class="slide-heading">
+          <p class="eyebrow">08 · Teacher → Marks</p>
+          <h2>From Teacher Assignment to Marks Entry</h2>
+        </div>
+        <div class="slide-body">
+          <div class="code-flow">
+            <div class="code-step"><strong>1</strong><p><b>Admin assigns:</b> A teacher, class, and subject; group or shift can also be specified if needed.</p></div>
+            <div class="code-step"><strong>2</strong><p><b>Teacher selects:</b> An assigned class and a student from that class.</p></div>
+            <div class="code-step"><strong>3</strong><p><b>Subjects are filtered:</b> Only subjects allowed for the selected student's class, group, and shift are shown.</p></div>
+            <div class="code-step"><strong>4</strong><p><b>Backend rechecks:</b> `teacherCanEnterMark()` rejects the entry if no matching assignment exists.</p></div>
+          </div>
+          <div class="callout"><strong>Mark uniqueness:</strong> The mark for the same student, subject, exam type, and academic year is updated; a new record is created if none exists.</div>
+        </div>
+        <span class="footer-note">Admin assigns · Teacher enters marks</span>
+      </section>
+
+      <section class="slide" aria-label="Data models">
+        <div class="slide-heading">
+          <p class="eyebrow">09 · Data model</p>
+          <h2>Models Define the Database Structure and Relationships</h2>
+        </div>
+        <div class="slide-body grid-2">
+          <article class="card"><h3>People</h3><p><strong>User</strong> stores authentication and role data. <strong>Teacher</strong> is linked to a user. <strong>Student</strong> stores class, year, group, shift, and credentials.</p></article>
+          <article class="card teal"><h3>Academic setup</h3><p>Class, Academic Year, Subject, Exam Type, Group, and Shift are lookup data used by other records.</p></article>
+          <article class="card purple"><h3>Teaching</h3><p><strong>TeacherAssignment</strong> links a teacher, class, and subject, with optional group and shift scope.</p></article>
+          <article class="card orange"><h3>School activity</h3><p><strong>Mark</strong>, <strong>Attendance</strong>, <strong>StudentFee</strong>, and <strong>ClassRoutine</strong> are linked to students or classes.</p></article>
+        </div>
+        <span class="footer-note">models/ directory · GORM relationships</span>
+      </section>
+
+      <section class="slide" aria-label="Frontend">
+        <div class="slide-heading">
+          <p class="eyebrow">10 · Frontend</p>
+          <h2>One Page, with Menus and Screens for Each Role</h2>
+        </div>
+        <div class="slide-body grid-2">
+          <article class="card"><h3><code>api()</code></h3><p>Calls the backend, parses JSON, and adds the authentication token to the request header.</p></article>
+          <article class="card teal"><h3><code>openPage()</code></h3><p>Runs the required page renderer when the user's role is allowed.</p></article>
+          <article class="card purple"><h3><code>render…()</code></h3><p>Builds the dashboard and the students, teachers, marks, fees, and routine screens.</p></article>
+          <article class="card orange"><h3><code>submitForm()</code></h3><p>Converts form data into an API payload and sends it to the correct endpoint.</p></article>
+        </div>
+        <div class="callout">The `//go:embed` directive in `frontend/server.go` serves HTML, CSS, and JavaScript from the executable, so rebuild and restart the Go server after changing UI files.</div>
+        <span class="footer-note">frontend/app.js · frontend/styles.css</span>
+      </section>
+
+      <section class="slide" aria-label="Security and reliability">
+        <div class="slide-heading">
+          <p class="eyebrow">11 · Security & reliability</p>
+          <h2>Layers That Protect Data and Prevent Errors</h2>
+        </div>
+        <div class="slide-body grid-3">
+          <article class="card"><div class="icon">🔑</div><h3>Password</h3><p>Passwords are stored as bcrypt hashes, never as plain text.</p></article>
+          <article class="card teal"><div class="icon">🎫</div><h3>JWT & roles</h3><p>Token expiry, role-based access, and backend authorization are enforced.</p></article>
+          <article class="card purple"><div class="icon">📏</div><h3>Validation</h3><p>Marks ranges, dates and statuses, fees, and routine overlaps are checked.</p></article>
+          <article class="card orange"><div class="icon">🧱</div><h3>Transactions</h3><p>Keep related database writes successful or failed as a single unit.</p></article>
+          <article class="card"><div class="icon">💾</div><h3>Backup</h3><p>The `backup` command creates a SQLite snapshot.</p></article>
+          <article class="card teal"><div class="icon">🧪</div><h3>Tests</h3><p>`go test ./...` checks API behavior, access control, frontend assets, and logic.</p></article>
+        </div>
+        <span class="footer-note">Validation · Authorization · Backup · Tests</span>
+      </section>
+
+      <section class="slide" aria-label="Demo flow">
+        <div class="slide-heading">
+          <p class="eyebrow">12 · Demo flow</p>
+          <h2>A Simple Order for Demonstrating the System</h2>
+        </div>
+        <div class="slide-body split">
+          <div class="code-flow">
+            <div class="code-step"><strong>1</strong><p>Sign in as Admin and create the setup data</p></div>
+            <div class="code-step"><strong>2</strong><p>Create a teacher account, a student, and a teacher assignment</p></div>
+            <div class="code-step"><strong>3</strong><p>Sign in as Teacher and show the assignment on the profile</p></div>
+            <div class="code-step"><strong>4</strong><p>Demonstrate one workflow: marks entry, attendance, fees, or routine</p></div>
+            <div class="code-step"><strong>5</strong><p>Sign in as Student and show personal data</p></div>
+          </div>
+          <div>
+            <div class="big-number">01</div>
+            <h3>Closing</h3>
+            <p class="subtitle">A compact, local-first school management system that organizes information and tasks by role.</p>
+            <div class="callout"><strong>Run:</strong> `go run .`<br><strong>Test:</strong> `go test ./...`</div>
+          </div>
+        </div>
+        <span class="footer-note">Thank you</span>
+      </section>
+    </div>
+
+    <nav class="controls" aria-label="Slide controls">
+      <div class="control-group">
+        <button id="prev" type="button" aria-label="Previous slide">←</button>
+        <button id="next" type="button" aria-label="Next slide">→</button>
+      </div>
+      <div class="progress-wrap">
+        <span id="counter" class="counter" aria-live="polite"></span>
+        <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+      </div>
+      <span class="keyboard-tip">← → / Space</span>
+      <button id="print" type="button" aria-label="Print or save as PDF">PDF / Print</button>
+    </nav>
+  </main>
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const counter = document.querySelector("#counter");
+    const progress = document.querySelector("#progress");
+    const previousButton = document.querySelector("#prev");
+    const nextButton = document.querySelector("#next");
+    let activeSlide = 0;
+
+    function showSlide(index) {
+      activeSlide = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, slideIndex) => {
+        slide.classList.toggle("active", slideIndex === activeSlide);
+        slide.setAttribute("aria-hidden", String(slideIndex !== activeSlide));
+      });
+      counter.textContent = `${String(activeSlide + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+      progress.style.width = `${((activeSlide + 1) / slides.length) * 100}%`;
+      previousButton.disabled = activeSlide === 0;
+      nextButton.disabled = activeSlide === slides.length - 1;
+      document.title = `${slides[activeSlide].getAttribute("aria-label")} · School Management System`;
+    }
+
+    previousButton.addEventListener("click", () => showSlide(activeSlide - 1));
+    nextButton.addEventListener("click", () => showSlide(activeSlide + 1));
+    document.querySelector("#print").addEventListener("click", () => window.print());
+    document.addEventListener("keydown", event => {
+      if (event.key === "ArrowRight" || event.key === " ") {
+        event.preventDefault();
+        showSlide(activeSlide + 1);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        showSlide(activeSlide - 1);
+      } else if (event.key === "Home") {
+        showSlide(0);
+      } else if (event.key === "End") {
+        showSlide(slides.length - 1);
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>
